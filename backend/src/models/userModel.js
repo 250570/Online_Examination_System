@@ -36,3 +36,46 @@ RETURNING ${PUBLIC_COLUMNS}`,
   );
   return result.rows[0];
 }
+
+
+
+export async function findPasswordHashById(id) {
+  const result = await pool.query(
+    "SELECT password_hash FROM users WHERE id = $1",
+    [id],
+  );
+  return result.rows[0];
+}
+
+export async function updatePassword(id, passwordHash) {
+  await pool.query(
+    `UPDATE users
+     SET password_hash = $1,
+         reset_token_hash = NULL,
+         reset_token_expires = NULL
+     WHERE id = $2`,
+    [passwordHash, id],
+  );
+}
+
+
+export async function saveResetToken(id, tokenHash, expiresAt) {
+  await pool.query(
+    `UPDATE users
+     SET reset_token_hash = $1,
+         reset_token_expires = $2
+     WHERE id = $3`,
+    [tokenHash, expiresAt, id],
+  );
+}
+
+export async function findUserByResetToken(tokenHash) {
+  const result = await pool.query(
+    `SELECT id FROM users
+     WHERE reset_token_hash = $1
+     AND reset_token_expires > NOW()`,
+    [tokenHash],
+  );
+
+  return result.rows[0];
+}

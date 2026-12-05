@@ -18,3 +18,4 @@ export function signToken(userId) {
 export function verifyToken(token) {
     return jwt.verify(token, process.env.JWT_SECRET);
 }
+

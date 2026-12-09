@@ -2,8 +2,24 @@ import { randomBytes, createHash } from "crypto";
 import bcrypt from "bcryptjs";
 import { AppError } from "../utils/AppError.js";
 import { validateRegister, validateLogin } from "../utils/validator.js";
-import { signToken, COOKIE_NAME, cookieOptions, clearCookieOptions, } from "../utils/token.js";
-import { createUser, findByEmail, findPasswordHashById, updatePassword, saveResetToken, findUserByResetToken, } from "../models/userModel.js";
+import {
+  signToken,
+  COOKIE_NAME,
+  cookieOptions,
+  clearCookieOptions,
+} from "../utils/token.js";
+import {
+  createUser,
+  findByEmail,
+  findById,
+  findByIdentifier,
+  findPasswordHashById,
+  updatePassword,
+  saveResetToken,
+  findUserByResetToken,
+} from "../models/userModel.js";
+import { logActivity } from "../models/examSystemModel.js";
+
 export async function register(req, res) {
   const error = validateRegister(req.body);
   if (error) {
@@ -25,14 +41,27 @@ export async function login(req, res) {
   if (error) {
     throw new AppError(error, 400);
   }
-  const email = req.body.email.trim().toLowerCase();
-  const user = await findByEmail(email);
+
+  const rawIdentifier = req.body.identifier ?? req.body.username ?? req.body.email;
+  const identifier = rawIdentifier.trim().toLowerCase();
+  const user = await findByIdentifier(identifier);
+
   const passwordMatches = user
     ? await bcrypt.compare(req.body.password, user.password_hash)
     : false;
+
   if (!user || !passwordMatches) {
-    throw new AppError("Invalid email or password", 401);
+    throw new AppError("Invalid username or password", 401);
   }
+
+  if (user.status === "inactive") {
+    throw new AppError("Your account is inactive. Contact system administrator.", 403);
+  }
+
+  if (req.body.adminOnly && user.role !== "admin") {
+    throw new AppError("Access denied. Administrator account required.", 403);
+  }
+
   const token = signToken(user.id);
   res.cookie(COOKIE_NAME, token, cookieOptions);
   res.json({
@@ -40,59 +69,69 @@ export async function login(req, res) {
     user: {
       id: user.id,
       name: user.name,
+      username: user.username,
       email: user.email,
       role: user.role,
+      status: user.status,
+      created_at: user.created_at,
     },
   });
 }
 
+export async function me(req, res) {
+  const user = await findById(req.user.id);
+  if (!user) {
+    throw new AppError("User no longer exists", 401);
+  }
+  res.json({ user });
+}
 
 export async function changePassword(req, res) {
   const { currentPassword, newPassword, confirmPassword } = req.body;
 
-  // Check required fields
   if (!currentPassword || !newPassword || !confirmPassword) {
     throw new AppError("All password fields are required", 400);
   }
 
-  // Check new password confirmation
   if (newPassword !== confirmPassword) {
     throw new AppError("New passwords do not match", 400);
   }
 
-  // Check password length
   if (newPassword.length < 8) {
     throw new AppError("Password must be at least 8 characters", 400);
   }
 
-  // Find current password hash
   const user = await findPasswordHashById(req.user.id);
 
   if (!user) {
     throw new AppError("User not found", 404);
   }
 
-  // Verify current password
   const passwordMatches = await bcrypt.compare(
     currentPassword,
-    user.password_hash
+    user.password_hash,
   );
 
   if (!passwordMatches) {
     throw new AppError("Current password is incorrect", 400);
   }
 
-  // Hash new password
   const newPasswordHash = await bcrypt.hash(newPassword, 10);
-
-  // Update database
   await updatePassword(req.user.id, newPasswordHash);
 
+  const profile = await findById(req.user.id);
+  if (profile) {
+    await logActivity({
+      action: "Admin password updated",
+      userName: profile.name,
+      entityType: "settings",
+    });
+  }
+
   res.json({
-    message: "Password changed successfully"
+    message: "Password changed successfully",
   });
 }
-
 
 export async function logout(req, res) {
   res.clearCookie(COOKIE_NAME, clearCookieOptions);
@@ -111,19 +150,15 @@ export async function forgotPassword(req, res) {
 
   const user = await findByEmail(email);
 
-  // Always return the same response to avoid revealing registered emails.
   if (user) {
     const resetToken = randomBytes(32).toString("hex");
-
     const tokenHash = createHash("sha256")
       .update(resetToken)
       .digest("hex");
-
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
     await saveResetToken(user.id, tokenHash, expiresAt);
 
-    // Development only: temporary way to test before email setup.
     if (process.env.NODE_ENV !== "production") {
       console.log("Password reset token:", resetToken);
     }
@@ -160,7 +195,6 @@ export async function resetPassword(req, res) {
   }
 
   const passwordHash = await bcrypt.hash(newPassword, 12);
-
   await updatePassword(user.id, passwordHash);
 
   res.json({

@@ -1,25 +1,58 @@
 import pool from "../config/db.js";
+
 export async function createUsersTable() {
   await pool.query(`
-CREATE TABLE IF NOT EXISTS users (
-id SERIAL PRIMARY KEY,
-name VARCHAR(100) NOT NULL,
-email VARCHAR(255) UNIQUE NOT NULL,
-password_hash TEXT NOT NULL,
-role VARCHAR(20) NOT NULL DEFAULT 'student'
-CHECK (role IN ('admin', 'teacher', 'student')),
-created_at TIMESTAMP NOT NULL DEFAULT NOW()
-)
-`);
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(100) NOT NULL,
+      username VARCHAR(100) UNIQUE,
+      email VARCHAR(255) UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      role VARCHAR(20) NOT NULL DEFAULT 'student'
+        CHECK (role IN ('admin', 'teacher', 'student')),
+      status VARCHAR(20) NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'inactive')),
+      reset_token_hash TEXT,
+      reset_token_expires TIMESTAMP,
+      created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  await pool.query(`
+    ALTER TABLE users
+      ADD COLUMN IF NOT EXISTS username VARCHAR(100) UNIQUE,
+      ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'active',
+      ADD COLUMN IF NOT EXISTS reset_token_hash TEXT,
+      ADD COLUMN IF NOT EXISTS reset_token_expires TIMESTAMP
+  `);
 }
 
-const PUBLIC_COLUMNS = "id, name, email, role, created_at";
+const PUBLIC_COLUMNS = "id, name, username, email, role, status, created_at";
+
 export async function findByEmail(email) {
-  const result = await pool.query("SELECT * FROM users WHERE email = $1", [
+  const result = await pool.query("SELECT * FROM users WHERE LOWER(email) = LOWER($1)", [
     email,
   ]);
   return result.rows[0];
 }
+
+export async function findByUsername(username) {
+  const result = await pool.query("SELECT * FROM users WHERE LOWER(username) = LOWER($1)", [
+    username,
+  ]);
+  return result.rows[0];
+}
+
+export async function findByIdentifier(identifier) {
+  const result = await pool.query(
+    `SELECT * FROM users
+     WHERE LOWER(email) = LOWER($1) OR LOWER(username) = LOWER($1)
+     LIMIT 1`,
+    [identifier],
+  );
+  return result.rows[0];
+}
+
 export async function findById(id) {
   const result = await pool.query(
     `SELECT ${PUBLIC_COLUMNS} FROM users WHERE id = $1`,
@@ -27,17 +60,87 @@ export async function findById(id) {
   );
   return result.rows[0];
 }
-export async function createUser(name, email, passwordHash) {
+
+export async function createUser(name, email, passwordHash, username = null, role = "student") {
   const result = await pool.query(
-    `INSERT INTO users (name, email, password_hash)
-VALUES ($1, $2, $3)
-RETURNING ${PUBLIC_COLUMNS}`,
-    [name, email, passwordHash],
+    `INSERT INTO users (name, username, email, password_hash, role)
+     VALUES ($1, $2, $3, $4, $5)
+     RETURNING ${PUBLIC_COLUMNS}`,
+    [name, username, email, passwordHash, role],
   );
   return result.rows[0];
 }
 
+export async function listUsers({ role, search } = {}) {
+  const conditions = [];
+  const params = [];
 
+  if (role && role !== "all") {
+    params.push(role);
+    conditions.push(`role = $${params.length}`);
+  }
+
+  if (search && search.trim()) {
+    params.push(`%${search.trim()}%`);
+    conditions.push(
+      `(name ILIKE $${params.length} OR email ILIKE $${params.length} OR COALESCE(username, '') ILIKE $${params.length})`,
+    );
+  }
+
+  const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  const result = await pool.query(
+    `SELECT ${PUBLIC_COLUMNS} FROM users ${whereClause} ORDER BY created_at DESC, id DESC`,
+    params,
+  );
+  return result.rows;
+}
+
+export async function createManagedUser({
+  name,
+  username,
+  email,
+  passwordHash,
+  role,
+  status = "active",
+}) {
+  const result = await pool.query(
+    `INSERT INTO users (name, username, email, password_hash, role, status)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING ${PUBLIC_COLUMNS}`,
+    [name, username || null, email, passwordHash, role, status],
+  );
+  return result.rows[0];
+}
+
+export async function updateManagedUser(id, { name, username, email, role, status }) {
+  const result = await pool.query(
+    `UPDATE users
+     SET name = $1,
+         username = $2,
+         email = $3,
+         role = $4,
+         status = $5
+     WHERE id = $6
+     RETURNING ${PUBLIC_COLUMNS}`,
+    [name, username || null, email, role, status, id],
+  );
+  return result.rows[0];
+}
+
+export async function deleteManagedUser(id) {
+  const result = await pool.query(
+    `DELETE FROM users WHERE id = $1 RETURNING ${PUBLIC_COLUMNS}`,
+    [id],
+  );
+  return result.rows[0];
+}
+
+export async function countAdmins() {
+  const result = await pool.query(
+    "SELECT COUNT(*)::int AS count FROM users WHERE role = 'admin'",
+  );
+  return result.rows[0]?.count ?? 0;
+}
 
 export async function findPasswordHashById(id) {
   const result = await pool.query(
@@ -57,7 +160,6 @@ export async function updatePassword(id, passwordHash) {
     [passwordHash, id],
   );
 }
-
 
 export async function saveResetToken(id, tokenHash, expiresAt) {
   await pool.query(

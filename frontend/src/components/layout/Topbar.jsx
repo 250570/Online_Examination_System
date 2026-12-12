@@ -21,7 +21,7 @@ export default function Topbar({ onOpenMenu }) {
   async function handleLogout() {
     setDropdownOpen(false);
     await logout();
-    navigate("/login", { replace: true });
+    navigate("/admin/login", { replace: true });
   }
 
   return (

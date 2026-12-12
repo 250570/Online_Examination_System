@@ -1,11 +1,31 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import { roleHome } from "../../utils/roleHome";
 import Button from "../ui/Button";
 import { GraduationCapLogo } from "../ui/Icons";
 import Container from "../layout/Container";
 
+const loginRoles = [
+  { label: "Admin", to: "/admin/login" },
+  { label: "Teacher", to: "/teacher/login" },
+  { label: "Student", to: "/student/login" },
+];
+
 export default function Hero() {
   const { user } = useAuth();
+  const [loginMenuOpen, setLoginMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    function handleOutsideClick(e) {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setLoginMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
 
   return (
     <section className="bg-navy-900 text-white">
@@ -22,13 +42,40 @@ export default function Hero() {
         </p>
 
         <div className="mt-8 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
-          <Button
-            as={Link}
-            to={user ? "/dashboard" : "/login"}
-            className="h-12 min-w-44 rounded-xl text-base"
-          >
-            {user ? "Open Admin Dashboard" : "Admin Login"}
-          </Button>
+          {user ? (
+            <Button
+              as={Link}
+              to={roleHome[user.role] || "/"}
+              className="h-12 min-w-44 rounded-xl text-base"
+            >
+              Go to Dashboard
+            </Button>
+          ) : (
+            <div className="relative" ref={menuRef}>
+              <Button
+                type="button"
+                onClick={() => setLoginMenuOpen((prev) => !prev)}
+                aria-expanded={loginMenuOpen}
+                className="h-12 w-full min-w-44 rounded-xl text-base sm:w-auto"
+              >
+                Login
+              </Button>
+              {loginMenuOpen && (
+                <div className="absolute left-0 right-0 z-20 mt-2 rounded-xl border border-slate-200 bg-white py-1.5 text-left shadow-lg sm:w-48">
+                  {loginRoles.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setLoginMenuOpen(false)}
+                      className="block px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           <Button
             as="a"
             href="#features"

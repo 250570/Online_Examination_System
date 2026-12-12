@@ -1,15 +1,55 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_REGEX = /^[a-zA-Z0-9._-]{3,50}$/;
 
-export function validateAdminLogin({ username, password }) {
+export function validateLogin({ username, password }) {
   const errors = {};
 
   if (!username || !username.trim()) {
-    errors.username = "Username is required";
+    errors.username = "Username or email is required";
   }
 
   if (!password) {
     errors.password = "Password is required";
+  }
+
+  return errors;
+}
+
+export function validateAdminSetup({
+  name,
+  username,
+  email,
+  password,
+  confirmPassword,
+}) {
+  const errors = {};
+
+  if (!name || name.trim().length < 2) {
+    errors.name = "Full name must be at least 2 characters";
+  }
+
+  if (!username || !username.trim()) {
+    errors.username = "Username is required";
+  } else if (!USERNAME_REGEX.test(username.trim())) {
+    errors.username = "Use 3-50 letters, numbers, dots, underscores, or hyphens";
+  }
+
+  if (!email || !email.trim()) {
+    errors.email = "Email is required";
+  } else if (!EMAIL_REGEX.test(email.trim())) {
+    errors.email = "Enter a valid email address";
+  }
+
+  if (!password || password.length < 8) {
+    errors.password = "Password must be at least 8 characters";
+  } else if (password.length > 72) {
+    errors.password = "Password must be at most 72 characters";
+  }
+
+  if (!confirmPassword) {
+    errors.confirmPassword = "Confirm your password";
+  } else if (confirmPassword !== password) {
+    errors.confirmPassword = "Passwords do not match";
   }
 
   return errors;
@@ -35,7 +75,10 @@ export function validateUserForm(
     errors.email = "Enter a valid email address";
   }
 
-  if (!["admin", "teacher", "student"].includes(role)) {
+  const allowedRoles = isEdit
+    ? ["admin", "teacher", "student"]
+    : ["teacher", "student"];
+  if (!allowedRoles.includes(role)) {
     errors.role = "Select a valid role";
   }
 
@@ -113,6 +156,24 @@ export function validateQuestionForm({
   }
   if (!marks || Number(marks) <= 0) {
     errors.marks = "Marks must be at least 1";
+  }
+  return errors;
+}
+
+export function validateProfileForm({ name, username, email }) {
+  const errors = {};
+  if (!name || name.trim().length < 2) {
+    errors.name = "Full name must be at least 2 characters";
+  }
+  if (!username || !username.trim()) {
+    errors.username = "Username is required";
+  } else if (!USERNAME_REGEX.test(username.trim())) {
+    errors.username = "Use 3-50 letters, numbers, dots, underscores, or hyphens";
+  }
+  if (!email || !email.trim()) {
+    errors.email = "Email is required";
+  } else if (!EMAIL_REGEX.test(email.trim())) {
+    errors.email = "Enter a valid email address";
   }
   return errors;
 }

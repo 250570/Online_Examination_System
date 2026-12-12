@@ -2,7 +2,6 @@ import "dotenv/config";
 import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import studentsRoutes from "./src/routes/studentRoutes.js";
 import authRoutes from "./src/routes/authRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
 import { logger } from "./src/middleware/logger.js";
@@ -48,7 +47,6 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-app.use("/api/students", studentsRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 
@@ -64,12 +62,16 @@ app.use(errorHandler);
 
 async function start() {
   try {
+    if (!process.env.JWT_SECRET) {
+      throw new Error("JWT_SECRET environment variable is required");
+    }
     await initDb();
     app.listen(PORT, () => {
       console.log(`Server running on ${PORT}`);
     });
   } catch (error) {
-    console.error("Could not start the server", error.message);
+    console.error("Could not start the server:", error.message);
+    process.exit(1);
   }
 }
 

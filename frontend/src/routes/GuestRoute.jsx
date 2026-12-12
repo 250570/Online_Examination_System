@@ -1,9 +1,9 @@
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { roleHome } from "../utils/roleHome";
 
 export default function GuestRoute() {
   const { user, loading } = useAuth();
-  const location = useLocation();
 
   if (loading) {
     return (
@@ -13,9 +13,8 @@ export default function GuestRoute() {
     );
   }
 
-  if (user && user.role === "admin") {
-    const destination = location.state?.from?.pathname || "/dashboard";
-    return <Navigate to={destination} replace />;
+  if (user) {
+    return <Navigate to={roleHome[user.role] || "/"} replace />;
   }
 
   return <Outlet />;

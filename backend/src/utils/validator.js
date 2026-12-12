@@ -1,26 +1,25 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_REGEX = /^[a-zA-Z0-9._-]{3,50}$/;
 
-export function validateRegister(body) {
-  const { name, email, password } = body ?? {};
-  if (
-    typeof name !== "string" ||
-    typeof email !== "string" ||
-    typeof password !== "string"
-  ) {
-    return "Name, email and password are required";
+export function validateSetupAdmin(body) {
+  const { name, username, email, password, confirmPassword } = body ?? {};
+  if (typeof name !== "string" || name.trim().length < 2) {
+    return "Full name must be at least 2 characters";
   }
-  if (name.trim().length < 2) {
-    return "Name must be at least 2 characters";
+  if (typeof username !== "string" || !USERNAME_REGEX.test(username.trim())) {
+    return "Username must be 3-50 characters (letters, numbers, ., _, -)";
   }
-  if (!EMAIL_REGEX.test(email.trim())) {
-    return "Email is not valid";
+  if (typeof email !== "string" || !EMAIL_REGEX.test(email.trim())) {
+    return "Valid email address is required";
   }
-  if (password.length < 8) {
+  if (typeof password !== "string" || password.length < 8) {
     return "Password must be at least 8 characters";
   }
   if (password.length > 72) {
     return "Password must be at most 72 characters";
+  }
+  if (password !== confirmPassword) {
+    return "Passwords do not match";
   }
   return null;
 }
@@ -63,6 +62,20 @@ export function validateManagedUser(body, { isUpdate = false } = {}) {
     if (password.length > 72) {
       return "Password must be at most 72 characters";
     }
+  }
+  return null;
+}
+
+export function validateProfileUpdate(body) {
+  const { name, username, email } = body ?? {};
+  if (typeof name !== "string" || name.trim().length < 2) {
+    return "Full name must be at least 2 characters";
+  }
+  if (typeof username !== "string" || !USERNAME_REGEX.test(username.trim())) {
+    return "Username must be 3-50 characters (letters, numbers, ., _, -)";
+  }
+  if (typeof email !== "string" || !EMAIL_REGEX.test(email.trim())) {
+    return "Valid email address is required";
   }
   return null;
 }

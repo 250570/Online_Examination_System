@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { ensureDatabase, testConnection } from "./db.js";
 import {
   createUsersTable,
-  countAdmins,
+  hasAnyAdmin,
   createManagedUser,
 } from "../models/userModel.js";
 import {
@@ -11,13 +11,18 @@ import {
 } from "../models/examSystemModel.js";
 
 export async function ensureInitialAdmin() {
-  const adminCount = await countAdmins();
-  if (adminCount > 0) return null;
+  const adminExists = await hasAnyAdmin();
+  if (adminExists) return null;
 
-  const username = (process.env.ADMIN_USERNAME || "admin").trim().toLowerCase();
-  const email = (process.env.ADMIN_EMAIL || "admin@exam.local").trim().toLowerCase();
-  const password = process.env.ADMIN_PASSWORD || "Admin@123";
-  const name = process.env.ADMIN_NAME || "System Administrator";
+  const username = process.env.ADMIN_USERNAME?.trim().toLowerCase();
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  const name = process.env.ADMIN_NAME?.trim() || "System Administrator";
+
+  if (!username || !email || !password) {
+    console.log("No admin yet - use /admin/register to create the first admin");
+    return null;
+  }
 
   const passwordHash = await bcrypt.hash(password, 10);
   const admin = await createManagedUser({

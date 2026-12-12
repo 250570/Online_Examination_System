@@ -1,7 +1,7 @@
 import { randomBytes, createHash } from "crypto";
 import bcrypt from "bcryptjs";
 import { AppError } from "../utils/AppError.js";
-import { validateRegister, validateLogin } from "../utils/validator.js";
+import { validateSetupAdmin, validateLogin, validateProfileUpdate } from "../utils/validator.js";
 import {
   signToken,
   COOKIE_NAME,
@@ -9,31 +9,71 @@ import {
   clearCookieOptions,
 } from "../utils/token.js";
 import {
-  createUser,
+  createFirstAdmin,
+  hasAnyAdmin,
   findByEmail,
+  findByUsername,
   findById,
   findByIdentifier,
   findPasswordHashById,
   updatePassword,
+  updateManagedUser,
+  deleteManagedUser,
   saveResetToken,
   findUserByResetToken,
 } from "../models/userModel.js";
 import { logActivity } from "../models/examSystemModel.js";
 
-export async function register(req, res) {
-  const error = validateRegister(req.body);
+const DUMMY_PASSWORD_HASH =
+  "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
+
+export async function setupStatus(req, res) {
+  const adminExists = await hasAnyAdmin();
+  res.json({ setupRequired: !adminExists });
+}
+
+export async function setupAdmin(req, res) {
+  const error = validateSetupAdmin(req.body);
   if (error) {
     throw new AppError(error, 400);
   }
+
   const name = req.body.name.trim();
+  const username = req.body.username.trim().toLowerCase();
   const email = req.body.email.trim().toLowerCase();
-  const existing = await findByEmail(email);
-  if (existing) {
-    throw new AppError("Email already registered", 409);
+
+  const existingEmail = await findByEmail(email);
+  if (existingEmail) {
+    throw new AppError("Email is already registered", 409);
   }
+
+  const existingUsername = await findByUsername(username);
+  if (existingUsername) {
+    throw new AppError("Username is already taken", 409);
+  }
+
   const passwordHash = await bcrypt.hash(req.body.password, 10);
-  const user = await createUser(name, email, passwordHash);
-  res.status(201).json({ message: "Registered successfully", user });
+  const user = await createFirstAdmin({
+    name,
+    username,
+    email,
+    passwordHash,
+  });
+
+  if (!user) {
+    throw new AppError("Setup is already complete", 403);
+  }
+
+  await logActivity({
+    action: "First admin account created",
+    userName: user.name,
+    entityType: "system",
+  });
+
+  res.status(201).json({
+    message: "Admin account created successfully",
+    user,
+  });
 }
 
 export async function login(req, res) {
@@ -46,9 +86,10 @@ export async function login(req, res) {
   const identifier = rawIdentifier.trim().toLowerCase();
   const user = await findByIdentifier(identifier);
 
-  const passwordMatches = user
-    ? await bcrypt.compare(req.body.password, user.password_hash)
-    : false;
+  const passwordMatches = await bcrypt.compare(
+    req.body.password,
+    user ? user.password_hash : DUMMY_PASSWORD_HASH,
+  );
 
   if (!user || !passwordMatches) {
     throw new AppError("Invalid username or password", 401);
@@ -58,8 +99,8 @@ export async function login(req, res) {
     throw new AppError("Your account is inactive. Contact system administrator.", 403);
   }
 
-  if (req.body.adminOnly && user.role !== "admin") {
-    throw new AppError("Access denied. Administrator account required.", 403);
+  if (req.body.role && user.role !== req.body.role) {
+    throw new AppError("Access denied. Please use the correct login page.", 403);
   }
 
   const token = signToken(user.id);
@@ -84,6 +125,48 @@ export async function me(req, res) {
     throw new AppError("User no longer exists", 401);
   }
   res.json({ user });
+}
+
+export async function updateProfile(req, res) {
+  const error = validateProfileUpdate(req.body);
+  if (error) {
+    throw new AppError(error, 400);
+  }
+
+  const existing = await findById(req.user.id);
+  if (!existing) {
+    throw new AppError("User not found", 404);
+  }
+
+  const name = req.body.name.trim();
+  const username = req.body.username.trim().toLowerCase();
+  const email = req.body.email.trim().toLowerCase();
+
+  const emailOwner = await findByEmail(email);
+  if (emailOwner && emailOwner.id !== req.user.id) {
+    throw new AppError("Email is already registered to another user", 409);
+  }
+
+  const usernameOwner = await findByUsername(username);
+  if (usernameOwner && usernameOwner.id !== req.user.id) {
+    throw new AppError("Username is already taken by another user", 409);
+  }
+
+  const user = await updateManagedUser(req.user.id, {
+    name,
+    username,
+    email,
+    role: existing.role,
+    status: existing.status,
+  });
+
+  await logActivity({
+    action: "Profile updated",
+    userName: user.name,
+    entityType: "settings",
+  });
+
+  res.json({ message: "Profile updated successfully", user });
 }
 
 export async function changePassword(req, res) {
@@ -121,8 +204,9 @@ export async function changePassword(req, res) {
 
   const profile = await findById(req.user.id);
   if (profile) {
+    const roleLabel = profile.role.charAt(0).toUpperCase() + profile.role.slice(1);
     await logActivity({
-      action: "Admin password updated",
+      action: `${roleLabel} password updated`,
       userName: profile.name,
       entityType: "settings",
     });
@@ -131,6 +215,38 @@ export async function changePassword(req, res) {
   res.json({
     message: "Password changed successfully",
   });
+}
+
+export async function deleteOwnAdminAccount(req, res) {
+  if (req.user.role !== "admin") {
+    throw new AppError("Only administrators can delete their account here", 403);
+  }
+
+  const { password } = req.body ?? {};
+  if (!password || typeof password !== "string") {
+    throw new AppError("Current password is required to delete your account", 400);
+  }
+
+  const user = await findPasswordHashById(req.user.id);
+  const profile = await findById(req.user.id);
+  if (!user || !profile) {
+    throw new AppError("User not found", 404);
+  }
+
+  const passwordMatches = await bcrypt.compare(password, user.password_hash);
+  if (!passwordMatches) {
+    throw new AppError("Current password is incorrect", 400);
+  }
+
+  await deleteManagedUser(req.user.id);
+  await logActivity({
+    action: "Admin account deleted",
+    userName: profile.name,
+    entityType: "settings",
+  });
+
+  res.clearCookie(COOKIE_NAME, clearCookieOptions);
+  res.json({ message: "Admin account deleted successfully" });
 }
 
 export async function logout(req, res) {

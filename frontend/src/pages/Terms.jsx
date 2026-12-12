@@ -61,7 +61,7 @@ export default function Terms() {
               Back to Home
             </Button>
             <Button as={Link} to="/login">
-              Proceed to Admin Login
+              Proceed to Login
             </Button>
           </div>
         </div>

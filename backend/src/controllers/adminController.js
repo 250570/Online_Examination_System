@@ -79,6 +79,12 @@ export async function createUserAccount(req, res) {
     ? req.body.username.trim().toLowerCase()
     : email.split("@")[0];
   const role = req.body.role;
+  if (role === "admin") {
+    throw new AppError(
+      "Only Teacher and Student accounts can be created here",
+      400,
+    );
+  }
   const status = req.body.status || "active";
 
   const existingEmail = await findByEmail(email);
@@ -133,15 +139,33 @@ export async function updateUserAccount(req, res) {
   const role = req.body.role;
   const status = req.body.status || existing.status || "active";
 
-  if (existing.role === "admin" && role !== "admin") {
-    const adminCount = await countAdmins();
-    if (adminCount <= 1) {
-      throw new AppError("Cannot remove the last administrator role", 400);
-    }
+  if (role === "admin" && existing.role !== "admin") {
+    throw new AppError(
+      "Cannot promote user to admin. Only Teacher and Student roles are allowed",
+      400,
+    );
+  }
+
+  if (id === req.user.id && role !== existing.role) {
+    throw new AppError("You cannot change your own role", 400);
   }
 
   if (id === req.user.id && status === "inactive") {
     throw new AppError("You cannot deactivate your own active admin session", 400);
+  }
+
+  if (
+    existing.role === "admin" &&
+    existing.status === "active" &&
+    (role !== "admin" || status !== "active")
+  ) {
+    const adminCount = await countAdmins();
+    if (adminCount <= 1) {
+      throw new AppError(
+        "Cannot demote or deactivate the last active administrator",
+        400,
+      );
+    }
   }
 
   const emailOwner = await findByEmail(email);
@@ -208,10 +232,10 @@ export async function deleteUserAccount(req, res) {
     throw new AppError("User not found", 404);
   }
 
-  if (existing.role === "admin") {
+  if (existing.role === "admin" && existing.status === "active") {
     const adminCount = await countAdmins();
     if (adminCount <= 1) {
-      throw new AppError("Cannot delete the last administrator", 400);
+      throw new AppError("Cannot delete the last active administrator", 400);
     }
   }
 

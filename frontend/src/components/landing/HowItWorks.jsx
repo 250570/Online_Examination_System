@@ -7,7 +7,7 @@ const steps = [
     step: "01",
     title: "Admin Authenticates",
     detail:
-      "Authorized administrators sign in through the dedicated Admin Login portal using verified credentials.",
+      "Authorized administrators sign in through the dedicated login portal using verified credentials.",
   },
   {
     step: "02",

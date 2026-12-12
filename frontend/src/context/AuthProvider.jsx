@@ -11,7 +11,7 @@ export default function AuthProvider({ children }) {
     getCurrentUser()
       .then((data) => {
         if (!active) return;
-        setUser(data?.user?.role === "admin" ? data.user : null);
+        setUser(data?.user || null);
       })
       .catch(() => {
         if (active) setUser(null);
@@ -27,17 +27,15 @@ export default function AuthProvider({ children }) {
   async function refreshUser() {
     try {
       const data = await getCurrentUser();
-      setUser(data?.user?.role === "admin" ? data.user : null);
+      setUser(data?.user || null);
     } catch {
       setUser(null);
     }
   }
 
-  async function login(credentials) {
-    const data = await loginUser({ ...credentials, adminOnly: true });
-    if (data?.user?.role !== "admin") {
-      throw new Error("Access denied. Administrator account required.");
-    }
+  async function login(credentials, role) {
+    const payload = role ? { ...credentials, role } : credentials;
+    const data = await loginUser(payload);
     setUser(data.user);
     return data.user;
   }

@@ -20,7 +20,6 @@ const ROLE_TABS = [
   { key: "all", label: "All Users" },
   { key: "teacher", label: "Teachers" },
   { key: "student", label: "Students" },
-  { key: "admin", label: "Admins" },
 ];
 
 export default function Users() {
@@ -29,7 +28,7 @@ export default function Users() {
   const initialRole = searchParams.get("role") || "all";
 
   const [roleFilter, setRoleFilter] = useState(
-    ["all", "teacher", "student", "admin"].includes(initialRole)
+    ["all", "teacher", "student"].includes(initialRole)
       ? initialRole
       : "all",
   );
@@ -53,7 +52,7 @@ export default function Users() {
     setError("");
     try {
       const data = await fetchUsers({ role: roleFilter, search });
-      setUsers(data.users || []);
+      setUsers((data.users || []).filter((u) => u.role !== "admin"));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -66,7 +65,7 @@ export default function Users() {
     fetchUsers({ role: roleFilter, search })
       .then((data) => {
         if (!active) return;
-        setUsers(data.users || []);
+        setUsers((data.users || []).filter((u) => u.role !== "admin"));
         setError("");
       })
       .catch((err) => {
@@ -224,7 +223,7 @@ export default function Users() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Create and manage Teacher, Student, and Admin accounts.
+            Create and manage Teacher and Student accounts.
           </p>
         </div>
 

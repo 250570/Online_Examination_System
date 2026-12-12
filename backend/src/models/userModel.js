@@ -25,6 +25,26 @@ export async function createUsersTable() {
       ADD COLUMN IF NOT EXISTS reset_token_hash TEXT,
       ADD COLUMN IF NOT EXISTS reset_token_expires TIMESTAMP
   `);
+
+  await pool.query(`
+    UPDATE users u
+    SET username = CASE
+      WHEN EXISTS (
+        SELECT 1 FROM users other
+        WHERE LOWER(other.username) = LOWER(SPLIT_PART(u.email, '@', 1))
+          AND other.id <> u.id
+      )
+      OR (
+        SELECT COUNT(*) FROM users dup
+        WHERE dup.username IS NULL
+          AND LOWER(SPLIT_PART(dup.email, '@', 1)) = LOWER(SPLIT_PART(u.email, '@', 1))
+          AND dup.id < u.id
+      ) > 0
+      THEN LOWER(SPLIT_PART(u.email, '@', 1)) || u.id::text
+      ELSE LOWER(SPLIT_PART(u.email, '@', 1))
+    END
+    WHERE u.username IS NULL
+  `);
 }
 
 const PUBLIC_COLUMNS = "id, name, username, email, role, status, created_at";
@@ -61,14 +81,22 @@ export async function findById(id) {
   return result.rows[0];
 }
 
-export async function createUser(name, email, passwordHash, username = null, role = "student") {
+export async function createFirstAdmin({ name, username, email, passwordHash }) {
   const result = await pool.query(
-    `INSERT INTO users (name, username, email, password_hash, role)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO users (name, username, email, password_hash, role, status)
+     SELECT $1, $2, $3, $4, 'admin', 'active'
+     WHERE NOT EXISTS (SELECT 1 FROM users WHERE role = 'admin')
      RETURNING ${PUBLIC_COLUMNS}`,
-    [name, username, email, passwordHash, role],
+    [name, username, email, passwordHash],
   );
-  return result.rows[0];
+  return result.rows[0] || null;
+}
+
+export async function hasAnyAdmin() {
+  const result = await pool.query(
+    "SELECT EXISTS(SELECT 1 FROM users WHERE role = 'admin') AS exists",
+  );
+  return Boolean(result.rows[0]?.exists);
 }
 
 export async function listUsers({ role, search } = {}) {
@@ -137,7 +165,7 @@ export async function deleteManagedUser(id) {
 
 export async function countAdmins() {
   const result = await pool.query(
-    "SELECT COUNT(*)::int AS count FROM users WHERE role = 'admin'",
+    "SELECT COUNT(*)::int AS count FROM users WHERE role = 'admin' AND status = 'active'",
   );
   return result.rows[0]?.count ?? 0;
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAuth } from "../../hooks/useAuth";
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -34,7 +35,10 @@ export default function UserFormModal({
   initialUser = null,
   defaultRole = "student",
 }) {
+  const { user: currentUser } = useAuth();
   const isEdit = Boolean(initialUser);
+  const isSelf = Boolean(isEdit && currentUser?.id === initialUser?.id);
+  const isExistingAdmin = Boolean(isEdit && initialUser?.role === "admin");
   const [form, setForm] = useState(() => buildInitialForm(initialUser, defaultRole));
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
@@ -129,11 +133,12 @@ export default function UserFormModal({
               name="role"
               value={form.role}
               onChange={handleChange}
-              className="h-11 rounded-xl border border-slate-400 bg-white px-3 text-sm text-slate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+              disabled={isSelf || isExistingAdmin}
+              className="h-11 rounded-xl border border-slate-400 bg-white px-3 text-sm text-slate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
             >
               <option value="student">Student</option>
               <option value="teacher">Teacher</option>
-              <option value="admin">Admin</option>
+              {isExistingAdmin && <option value="admin">Admin</option>}
             </select>
             {errors.role && <p className="text-xs text-red-600">{errors.role}</p>}
           </div>
@@ -147,13 +152,19 @@ export default function UserFormModal({
               name="status"
               value={form.status}
               onChange={handleChange}
-              className="h-11 rounded-xl border border-slate-400 bg-white px-3 text-sm text-slate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+              disabled={isSelf}
+              className="h-11 rounded-xl border border-slate-400 bg-white px-3 text-sm text-slate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
             >
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
             </select>
           </div>
         </div>
+        {isSelf && (
+          <p className="-mt-2 text-xs text-slate-500">
+            You cannot change your own role or status.
+          </p>
+        )}
 
         {!isEdit && (
           <PasswordInput

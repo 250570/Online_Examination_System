@@ -25,8 +25,8 @@ export async function authenticate(req, res, next) {
 
   const user = await findById(decoded.id);
 
-  if (!user) {
-    throw new AppError("User not found", 401);
+  if (!user || user.status !== "active") {
+    throw new AppError("Account is inactive or not found", 401);
   }
 
   req.user = {

@@ -21,7 +21,7 @@ export default function TeacherLayout() {
     <PortalLayout
       panelTitle="Teacher Panel"
       roleLabel="Teacher"
-      loginPath="/teacher/login"
+      loginPath="/login"
       navItems={navItems}
     />
   );

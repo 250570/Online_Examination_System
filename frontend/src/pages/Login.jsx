@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { getSetupStatus } from "../api/auth";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 import { GraduationCapLogo } from "../components/ui/Icons";
@@ -11,55 +10,15 @@ import { useAuth } from "../hooks/useAuth";
 import { roleHome } from "../utils/roleHome";
 import { validateLogin } from "../utils/Validators";
 
-const ROLE_CONFIG = {
-  admin: {
-    heading: "Admin Login",
-    contactLinkText: "Contact system administrator.",
-    modalTitle: "System Administrator Access",
-  },
-  teacher: {
-    heading: "Teacher Login",
-    contactLinkText: "Contact admin.",
-    modalTitle: "Teacher Account Access",
-  },
-  student: {
-    heading: "Student Login",
-    contactLinkText: "Contact admin.",
-    modalTitle: "Student Account Access",
-  },
-};
-
-export default function Login({ role = "student" }) {
+export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const config = ROLE_CONFIG[role] || ROLE_CONFIG.student;
 
   const [form, setForm] = useState({ username: "", password: "" });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
-  const [setupRequired, setSetupRequired] = useState(false);
-
-  const successMessage = location.state?.successMessage || "";
-
-  useEffect(() => {
-    if (role !== "admin") return;
-
-    let active = true;
-    getSetupStatus()
-      .then((data) => {
-        if (active) setSetupRequired(Boolean(data?.setupRequired));
-      })
-      .catch(() => {
-        if (active) setSetupRequired(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [role]);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -79,13 +38,10 @@ export default function Login({ role = "student" }) {
 
     setSubmitting(true);
     try {
-      const user = await login(
-        {
-          identifier: form.username.trim(),
-          password: form.password,
-        },
-        role,
-      );
+      const user = await login({
+        identifier: form.username.trim(),
+        password: form.password,
+      });
       navigate(roleHome[user.role] || "/", { replace: true });
     } catch (error) {
       setServerError(error.message);
@@ -115,22 +71,21 @@ export default function Login({ role = "student" }) {
       <section className="flex items-center justify-center bg-white px-6 py-12 sm:px-12">
         <div className="w-full max-w-[430px]">
           <h2 className="text-3xl font-bold tracking-tight text-slate-900">
-            {config.heading}
+            Login
           </h2>
           <p className="mt-2 text-sm text-slate-600">
             Welcome back! Please login to your account.
           </p>
 
           <form onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-5">
-            <Alert type="success">{successMessage}</Alert>
             <Alert>{serverError}</Alert>
 
             <Input
               id="username"
               name="username"
               type="text"
-              label="Username or email"
-              placeholder="Enter your username or email"
+              label="Email or Username"
+              placeholder="Enter your email or username"
               autoComplete="username"
               value={form.username}
               onChange={handleChange}
@@ -159,18 +114,6 @@ export default function Login({ role = "student" }) {
             </Button>
           </form>
 
-          {role === "admin" && setupRequired && (
-            <p className="mt-4 text-center text-sm text-slate-600">
-              First-time setup?{" "}
-              <Link
-                to="/admin/register"
-                className="font-medium text-brand-500 hover:underline"
-              >
-                Create admin account
-              </Link>
-            </p>
-          )}
-
           <p className="mt-6 text-center text-xs text-slate-600 sm:text-sm">
             Don&apos;t have an account?{" "}
             <button
@@ -178,7 +121,7 @@ export default function Login({ role = "student" }) {
               onClick={() => setContactOpen(true)}
               className="cursor-pointer font-medium text-brand-500 hover:underline"
             >
-              {config.contactLinkText}
+              Contact admin.
             </button>
           </p>
 
@@ -198,7 +141,7 @@ export default function Login({ role = "student" }) {
       <Modal
         open={contactOpen}
         onClose={() => setContactOpen(false)}
-        title={config.modalTitle}
+        title="Account Access"
         subtitle="Account provisioning policy"
       >
         <p className="text-sm leading-relaxed text-slate-600">

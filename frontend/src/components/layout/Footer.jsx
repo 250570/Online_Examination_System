@@ -20,14 +20,8 @@ export default function Footer() {
           <Link to="/terms" className="hover:text-brand-500 hover:underline">
             Terms &amp; Conditions
           </Link>
-          <Link to="/admin/login" className="hover:text-brand-500 hover:underline">
-            Admin
-          </Link>
-          <Link to="/teacher/login" className="hover:text-brand-500 hover:underline">
-            Teacher
-          </Link>
-          <Link to="/student/login" className="hover:text-brand-500 hover:underline">
-            Student
+          <Link to="/login" className="hover:text-brand-500 hover:underline">
+            Login
           </Link>
           <span>&copy; {year} All rights reserved</span>
         </div>

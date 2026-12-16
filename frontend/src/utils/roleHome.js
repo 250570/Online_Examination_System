@@ -5,7 +5,7 @@ export const roleHome = {
 };
 
 export const loginPathByRole = {
-  admin: "/admin/login",
-  teacher: "/teacher/login",
-  student: "/student/login",
+  admin: "/login",
+  teacher: "/login",
+  student: "/login",
 };

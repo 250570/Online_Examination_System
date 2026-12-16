@@ -347,6 +347,16 @@ export async function getExams(req, res) {
   res.json({ exams });
 }
 
+export async function getPublishedExams(req, res) {
+  const { search = "", subjectId } = req.query;
+  const exams = await listExams({
+    search,
+    status: "published",
+    subjectId: subjectId ? Number(subjectId) : null,
+  });
+  res.json({ exams });
+}
+
 export async function createExamRecord(req, res) {
   const error = validateExam(req.body);
   if (error) {

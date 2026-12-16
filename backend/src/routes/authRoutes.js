@@ -1,8 +1,6 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import {
-  setupStatus,
-  setupAdmin,
   login,
   me,
   updateProfile,
@@ -33,8 +31,6 @@ const loginLimiter = rateLimit({
   message: { message: "Too many login attempts, please try again later." },
 });
 
-router.get("/setup-status", setupStatus);
-router.post("/setup-admin", authLimiter, setupAdmin);
 router.post("/login", loginLimiter, login);
 router.get("/me", authenticate, me);
 router.put("/profile", authenticate, updateProfile);

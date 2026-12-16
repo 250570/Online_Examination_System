@@ -11,6 +11,7 @@ import Button from "../components/ui/Button";
 import DataTable from "../components/ui/DataTable";
 import Input from "../components/ui/Input";
 import Modal from "../components/ui/Modal";
+import { useDebounce } from "../hooks/useDebounce";
 import { validateSubjectForm } from "../utils/Validators";
 
 const EMPTY_FORM = { name: "", code: "", description: "", teacherId: "" };
@@ -19,6 +20,7 @@ export default function Subjects() {
   const [subjects, setSubjects] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -35,7 +37,7 @@ export default function Subjects() {
     setError("");
     try {
       const [subjectData, teacherData] = await Promise.all([
-        fetchSubjects({ search }),
+        fetchSubjects({ search: debouncedSearch }),
         fetchUsers({ role: "teacher" }),
       ]);
       setSubjects(subjectData.subjects || []);
@@ -45,11 +47,11 @@ export default function Subjects() {
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [debouncedSearch]);
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchSubjects({ search }), fetchUsers({ role: "teacher" })])
+    Promise.all([fetchSubjects({ search: debouncedSearch }), fetchUsers({ role: "teacher" })])
       .then(([subjectData, teacherData]) => {
         if (!active) return;
         setSubjects(subjectData.subjects || []);
@@ -65,7 +67,7 @@ export default function Subjects() {
     return () => {
       active = false;
     };
-  }, [search]);
+  }, [debouncedSearch]);
 
   function openCreate() {
     setEditing(null);

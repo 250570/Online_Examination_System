@@ -21,7 +21,7 @@ export default function StudentLayout() {
     <PortalLayout
       panelTitle="Student Panel"
       roleLabel="Student"
-      loginPath="/student/login"
+      loginPath="/login"
       navItems={navItems}
     />
   );

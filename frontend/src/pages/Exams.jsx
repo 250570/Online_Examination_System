@@ -15,6 +15,7 @@ import Button from "../components/ui/Button";
 import DataTable from "../components/ui/DataTable";
 import Input from "../components/ui/Input";
 import Modal from "../components/ui/Modal";
+import { useDebounce } from "../hooks/useDebounce";
 import { validateExamForm, validateQuestionForm } from "../utils/Validators";
 
 const EMPTY_EXAM = {
@@ -42,6 +43,7 @@ export default function Exams() {
   const [subjects, setSubjects] = useState([]);
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -66,7 +68,7 @@ export default function Exams() {
     setError("");
     try {
       const [examData, subjectData] = await Promise.all([
-        fetchExams({ status: statusFilter, search }),
+        fetchExams({ status: statusFilter, search: debouncedSearch }),
         fetchSubjects(),
       ]);
       setExams(examData.exams || []);
@@ -76,11 +78,11 @@ export default function Exams() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, search]);
+  }, [statusFilter, debouncedSearch]);
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchExams({ status: statusFilter, search }), fetchSubjects()])
+    Promise.all([fetchExams({ status: statusFilter, search: debouncedSearch }), fetchSubjects()])
       .then(([examData, subjectData]) => {
         if (!active) return;
         setExams(examData.exams || []);
@@ -96,7 +98,7 @@ export default function Exams() {
     return () => {
       active = false;
     };
-  }, [statusFilter, search]);
+  }, [statusFilter, debouncedSearch]);
 
   function openCreateExam() {
     setEditingExam(null);

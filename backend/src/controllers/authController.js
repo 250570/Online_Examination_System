@@ -1,7 +1,7 @@
 import { randomBytes, createHash } from "crypto";
 import bcrypt from "bcryptjs";
 import { AppError } from "../utils/AppError.js";
-import { validateSetupAdmin, validateLogin, validateProfileUpdate } from "../utils/validator.js";
+import { validateLogin, validateProfileUpdate } from "../utils/validator.js";
 import {
   signToken,
   COOKIE_NAME,
@@ -9,8 +9,6 @@ import {
   clearCookieOptions,
 } from "../utils/token.js";
 import {
-  createFirstAdmin,
-  hasAnyAdmin,
   findByEmail,
   findByUsername,
   findById,
@@ -26,55 +24,6 @@ import { logActivity } from "../models/examSystemModel.js";
 
 const DUMMY_PASSWORD_HASH =
   "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
-
-export async function setupStatus(req, res) {
-  const adminExists = await hasAnyAdmin();
-  res.json({ setupRequired: !adminExists });
-}
-
-export async function setupAdmin(req, res) {
-  const error = validateSetupAdmin(req.body);
-  if (error) {
-    throw new AppError(error, 400);
-  }
-
-  const name = req.body.name.trim();
-  const username = req.body.username.trim().toLowerCase();
-  const email = req.body.email.trim().toLowerCase();
-
-  const existingEmail = await findByEmail(email);
-  if (existingEmail) {
-    throw new AppError("Email is already registered", 409);
-  }
-
-  const existingUsername = await findByUsername(username);
-  if (existingUsername) {
-    throw new AppError("Username is already taken", 409);
-  }
-
-  const passwordHash = await bcrypt.hash(req.body.password, 10);
-  const user = await createFirstAdmin({
-    name,
-    username,
-    email,
-    passwordHash,
-  });
-
-  if (!user) {
-    throw new AppError("Setup is already complete", 403);
-  }
-
-  await logActivity({
-    action: "First admin account created",
-    userName: user.name,
-    entityType: "system",
-  });
-
-  res.status(201).json({
-    message: "Admin account created successfully",
-    user,
-  });
-}
 
 export async function login(req, res) {
   const error = validateLogin(req.body);

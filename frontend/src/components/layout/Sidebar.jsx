@@ -27,7 +27,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
   async function handleLogout() {
     await logout();
     onClose?.();
-    navigate("/admin/login", { replace: true });
+    navigate("/login", { replace: true });
   }
 
   const sidebarContent = (

@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-import { loginPathByRole, roleHome } from "../utils/roleHome";
+import { roleHome } from "../utils/roleHome";
 
 export default function ProtectedRoute({ roles }) {
   const { user, loading } = useAuth();
@@ -15,9 +15,7 @@ export default function ProtectedRoute({ roles }) {
   }
 
   if (!user) {
-    const loginPath =
-      roles?.length === 1 ? loginPathByRole[roles[0]] || "/login" : "/login";
-    return <Navigate to={loginPath} replace state={{ from: location }} />;
+    return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
   if (roles && !roles.includes(user.role)) {

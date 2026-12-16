@@ -20,7 +20,9 @@ export async function ensureInitialAdmin() {
   const name = process.env.ADMIN_NAME?.trim() || "System Administrator";
 
   if (!username || !email || !password) {
-    console.log("No admin yet - use /admin/register to create the first admin");
+    console.log(
+      "No admin yet - set ADMIN_USERNAME, ADMIN_EMAIL, and ADMIN_PASSWORD in .env and run npm run seed:admin",
+    );
     return null;
   }
 

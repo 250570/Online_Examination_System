@@ -15,6 +15,7 @@ import Modal from "../components/ui/Modal";
 import PasswordInput from "../components/ui/PasswordInput";
 import UserFormModal from "../components/users/UserFormModal";
 import { useAuth } from "../hooks/useAuth";
+import { useDebounce } from "../hooks/useDebounce";
 
 const ROLE_TABS = [
   { key: "all", label: "All Users" },
@@ -33,6 +34,7 @@ export default function Users() {
       : "all",
   );
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -51,18 +53,18 @@ export default function Users() {
     setLoading(true);
     setError("");
     try {
-      const data = await fetchUsers({ role: roleFilter, search });
+      const data = await fetchUsers({ role: roleFilter, search: debouncedSearch });
       setUsers((data.users || []).filter((u) => u.role !== "admin"));
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [roleFilter, search]);
+  }, [roleFilter, debouncedSearch]);
 
   useEffect(() => {
     let active = true;
-    fetchUsers({ role: roleFilter, search })
+    fetchUsers({ role: roleFilter, search: debouncedSearch })
       .then((data) => {
         if (!active) return;
         setUsers((data.users || []).filter((u) => u.role !== "admin"));
@@ -77,7 +79,7 @@ export default function Users() {
     return () => {
       active = false;
     };
-  }, [roleFilter, search]);
+  }, [roleFilter, debouncedSearch]);
 
   function handleRoleChange(nextRole) {
     setRoleFilter(nextRole);

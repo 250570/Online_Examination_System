@@ -15,46 +15,6 @@ export function validateLogin({ username, password }) {
   return errors;
 }
 
-export function validateAdminSetup({
-  name,
-  username,
-  email,
-  password,
-  confirmPassword,
-}) {
-  const errors = {};
-
-  if (!name || name.trim().length < 2) {
-    errors.name = "Full name must be at least 2 characters";
-  }
-
-  if (!username || !username.trim()) {
-    errors.username = "Username is required";
-  } else if (!USERNAME_REGEX.test(username.trim())) {
-    errors.username = "Use 3-50 letters, numbers, dots, underscores, or hyphens";
-  }
-
-  if (!email || !email.trim()) {
-    errors.email = "Email is required";
-  } else if (!EMAIL_REGEX.test(email.trim())) {
-    errors.email = "Enter a valid email address";
-  }
-
-  if (!password || password.length < 8) {
-    errors.password = "Password must be at least 8 characters";
-  } else if (password.length > 72) {
-    errors.password = "Password must be at most 72 characters";
-  }
-
-  if (!confirmPassword) {
-    errors.confirmPassword = "Confirm your password";
-  } else if (confirmPassword !== password) {
-    errors.confirmPassword = "Passwords do not match";
-  }
-
-  return errors;
-}
-
 export function validateUserForm(
   { name, username, email, password, role },
   { isEdit = false } = {},

@@ -81,17 +81,6 @@ export async function findById(id) {
   return result.rows[0];
 }
 
-export async function createFirstAdmin({ name, username, email, passwordHash }) {
-  const result = await pool.query(
-    `INSERT INTO users (name, username, email, password_hash, role, status)
-     SELECT $1, $2, $3, $4, 'admin', 'active'
-     WHERE NOT EXISTS (SELECT 1 FROM users WHERE role = 'admin')
-     RETURNING ${PUBLIC_COLUMNS}`,
-    [name, username, email, passwordHash],
-  );
-  return result.rows[0] || null;
-}
-
 export async function hasAnyAdmin() {
   const result = await pool.query(
     "SELECT EXISTS(SELECT 1 FROM users WHERE role = 'admin') AS exists",

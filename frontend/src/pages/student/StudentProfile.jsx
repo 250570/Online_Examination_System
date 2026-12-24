@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { changeAdminPassword, updateProfile } from "../../api/auth";
 import Alert from "../../components/ui/Alert";
+import AvatarUploader from "../../components/profile/AvatarUploader";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
@@ -98,6 +99,10 @@ export default function StudentProfile() {
               </p>
             </div>
             <Badge tone="student">{user?.role}</Badge>
+          </div>
+
+          <div className="mt-4 border-b border-slate-100 pb-4">
+            <AvatarUploader allowRemove={false} />
           </div>
 
           <form onSubmit={handleProfileSubmit} noValidate className="mt-4 flex flex-col gap-4">

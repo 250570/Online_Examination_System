@@ -18,15 +18,16 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-white/10 bg-navy-900 text-white">
-      <Container className="flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center gap-3">
-          <GraduationCapLogo className="h-8 w-8 shrink-0" />
-          <span className="text-base font-bold tracking-tight text-white sm:text-lg">
-            Online Examination System
-          </span>
+      <Container className="relative flex h-16 items-center justify-between">
+        <Link
+          to="/"
+          aria-label="Online Examination System"
+          className="flex items-center"
+        >
+          <GraduationCapLogo className="h-9 w-9 shrink-0" />
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex">
+        <nav className="hidden items-center gap-6 md:absolute md:left-1/2 md:flex md:-translate-x-1/2">
           {navLinks.map((item) =>
             item.external ? (
               <a

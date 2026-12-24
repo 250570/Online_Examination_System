@@ -63,8 +63,8 @@ export function QuestionCircleIcon({ className = "h-5 w-5" }) {
 export function SubjectsIcon({ className = "h-5 w-5" }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className={className} aria-hidden="true">
-      <rect x="4" y="3.5" width="16" height="17" rx="2" />
-      <path strokeLinecap="round" d="M8 3.5v17M11.5 8h5M11.5 11.5h5M11.5 15h3.5" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M2 5.5A2.5 2.5 0 014.5 3H11v16H4.5A2.5 2.5 0 002 21V5.5z" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M22 5.5A2.5 2.5 0 0019.5 3H13v16h6.5a2.5 2.5 0 012.5 2V5.5z" />
     </svg>
   );
 }
@@ -72,8 +72,9 @@ export function SubjectsIcon({ className = "h-5 w-5" }) {
 export function ExamsIcon({ className = "h-5 w-5" }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className={className} aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M7 3.5h7.5L19 8v12.5a1 1 0 01-1 1H7a1 1 0 01-1-1v-16a1 1 0 011-1z" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M14.5 3.5V8H19M9.5 12h6M9.5 15.5h4.5" />
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9 4.5h6v-2H9v2z" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9 11l2 2 4-4M9 16h6" />
     </svg>
   );
 }
@@ -83,6 +84,26 @@ export function ReportsIcon({ className = "h-5 w-5" }) {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className={className} aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" d="M4 20h16M6.5 16v-4M11.5 16V9.5M16.5 16V6" />
       <path strokeLinecap="round" strokeLinejoin="round" d="M5.5 9.5l5-4 3.5 2.5 5-4" />
+    </svg>
+  );
+}
+
+export function ResultsIcon({ className = "h-5 w-5" }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className={className} aria-hidden="true">
+      <circle cx="12" cy="9" r="5" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9.8 9.2l1.5 1.5 3-3" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9 13.5L7.5 20.5 12 18l4.5 2.5-1.5-7" />
+    </svg>
+  );
+}
+
+export function HistoryIcon({ className = "h-5 w-5" }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className={className} aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 12a9 9 0 103.1-6.8L3 8" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 3.5V8h4.5" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5V12l3 2" />
     </svg>
   );
 }

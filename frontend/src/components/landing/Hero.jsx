@@ -12,9 +12,6 @@ export default function Hero() {
     <section className="bg-navy-900 text-white">
       <Container className="flex flex-col items-center py-16 text-center sm:py-24">
         <GraduationCapLogo className="h-16 w-16 sm:h-20 sm:w-20" />
-        <p className="mt-4 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-slate-100">
-          Admin-First Assessment Platform
-        </p>
         <h1 className="mt-5 max-w-3xl text-3xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
           Online Examination System
         </h1>

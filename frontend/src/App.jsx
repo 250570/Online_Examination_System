@@ -16,9 +16,11 @@ import StudentHistory from "./pages/student/StudentHistory";
 import StudentMyExams from "./pages/student/StudentMyExams";
 import StudentProfile from "./pages/student/StudentProfile";
 import StudentResults from "./pages/student/StudentResults";
+import StudentTakeExam from "./pages/student/StudentTakeExam";
 import Subjects from "./pages/Subjects";
 import TeacherDashboard from "./pages/teacher/TeacherDashboard";
 import TeacherExams from "./pages/teacher/TeacherExams";
+import TeacherProfile from "./pages/teacher/TeacherProfile";
 import TeacherQuestions from "./pages/teacher/TeacherQuestions";
 import TeacherReports from "./pages/teacher/TeacherReports";
 import TeacherResults from "./pages/teacher/TeacherResults";
@@ -62,6 +64,7 @@ export default function App() {
           <Route path="questions" element={<TeacherQuestions />} />
           <Route path="results" element={<TeacherResults />} />
           <Route path="reports" element={<TeacherReports />} />
+          <Route path="profile" element={<TeacherProfile />} />
         </Route>
       </Route>
 
@@ -69,6 +72,7 @@ export default function App() {
         <Route path="/student" element={<StudentLayout />}>
           <Route path="dashboard" element={<StudentDashboard />} />
           <Route path="available-exams" element={<StudentAvailableExams />} />
+          <Route path="exams/:examId/take" element={<StudentTakeExam />} />
           <Route path="my-exams" element={<StudentMyExams />} />
           <Route path="results" element={<StudentResults />} />
           <Route path="history" element={<StudentHistory />} />

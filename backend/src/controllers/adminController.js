@@ -16,7 +16,9 @@ import {
   deleteManagedUser,
   updatePassword,
   countAdmins,
+  setAvatar,
 } from "../models/userModel.js";
+import { removeUpload } from "../utils/files.js";
 import {
   getDashboardStats,
   getActivities,
@@ -37,6 +39,10 @@ import {
   updateQuestion,
   deleteQuestion,
   getReportsData,
+  listAllAttempts,
+  findAttemptById,
+  updateAttemptRemarks,
+  deleteAttempt,
 } from "../models/examSystemModel.js";
 
 function roleRegistrationAction(role) {
@@ -68,133 +74,159 @@ export async function getUsers(req, res) {
 }
 
 export async function createUserAccount(req, res) {
-  const error = validateManagedUser(req.body, { isUpdate: false });
-  if (error) {
-    throw new AppError(error, 400);
-  }
+  const uploadedAvatar = req.file ? `avatars/${req.file.filename}` : null;
 
-  const name = req.body.name.trim();
-  const email = req.body.email.trim().toLowerCase();
-  const username = req.body.username?.trim()
-    ? req.body.username.trim().toLowerCase()
-    : email.split("@")[0];
-  const role = req.body.role;
-  if (role === "admin") {
-    throw new AppError(
-      "Only Teacher and Student accounts can be created here",
-      400,
-    );
-  }
-  const status = req.body.status || "active";
+  try {
+    const error = validateManagedUser(req.body, { isUpdate: false });
+    if (error) {
+      throw new AppError(error, 400);
+    }
 
-  const existingEmail = await findByEmail(email);
-  if (existingEmail) {
-    throw new AppError("Email is already registered", 409);
-  }
-
-  const existingUsername = await findByUsername(username);
-  if (existingUsername) {
-    throw new AppError("Username is already taken", 409);
-  }
-
-  const passwordHash = await bcrypt.hash(req.body.password, 10);
-  const user = await createManagedUser({
-    name,
-    username,
-    email,
-    passwordHash,
-    role,
-    status,
-  });
-
-  await logActivity({
-    action: roleRegistrationAction(role),
-    userName: user.name,
-    entityType: "user",
-  });
-
-  res.status(201).json({
-    message: `${role.charAt(0).toUpperCase() + role.slice(1)} account created successfully`,
-    user,
-  });
-}
-
-export async function updateUserAccount(req, res) {
-  const id = Number(req.params.id);
-  const existing = await findById(id);
-  if (!existing) {
-    throw new AppError("User not found", 404);
-  }
-
-  const error = validateManagedUser(req.body, { isUpdate: true });
-  if (error) {
-    throw new AppError(error, 400);
-  }
-
-  const name = req.body.name.trim();
-  const email = req.body.email.trim().toLowerCase();
-  const username = req.body.username?.trim()
-    ? req.body.username.trim().toLowerCase()
-    : existing.username;
-  const role = req.body.role;
-  const status = req.body.status || existing.status || "active";
-
-  if (role === "admin" && existing.role !== "admin") {
-    throw new AppError(
-      "Cannot promote user to admin. Only Teacher and Student roles are allowed",
-      400,
-    );
-  }
-
-  if (id === req.user.id && role !== existing.role) {
-    throw new AppError("You cannot change your own role", 400);
-  }
-
-  if (id === req.user.id && status === "inactive") {
-    throw new AppError("You cannot deactivate your own active admin session", 400);
-  }
-
-  if (
-    existing.role === "admin" &&
-    existing.status === "active" &&
-    (role !== "admin" || status !== "active")
-  ) {
-    const adminCount = await countAdmins();
-    if (adminCount <= 1) {
+    const name = req.body.name.trim();
+    const email = req.body.email.trim().toLowerCase();
+    const username = req.body.username?.trim()
+      ? req.body.username.trim().toLowerCase()
+      : email.split("@")[0];
+    const role = req.body.role;
+    if (role === "admin") {
       throw new AppError(
-        "Cannot demote or deactivate the last active administrator",
+        "Only Teacher and Student accounts can be created here",
         400,
       );
     }
-  }
-
-  const emailOwner = await findByEmail(email);
-  if (emailOwner && emailOwner.id !== id) {
-    throw new AppError("Email is already registered to another user", 409);
-  }
-
-  if (username) {
-    const usernameOwner = await findByUsername(username);
-    if (usernameOwner && usernameOwner.id !== id) {
-      throw new AppError("Username is already taken by another user", 409);
+    if (!uploadedAvatar) {
+      throw new AppError(
+        "Profile picture is required for Teacher and Student accounts",
+        400,
+      );
     }
+    const status = req.body.status || "active";
+
+    const existingEmail = await findByEmail(email);
+    if (existingEmail) {
+      throw new AppError("Email is already registered", 409);
+    }
+
+    const existingUsername = await findByUsername(username);
+    if (existingUsername) {
+      throw new AppError("Username is already taken", 409);
+    }
+
+    const passwordHash = await bcrypt.hash(req.body.password, 10);
+    const user = await createManagedUser({
+      name,
+      username,
+      email,
+      passwordHash,
+      role,
+      status,
+      avatarPath: uploadedAvatar,
+    });
+
+    await logActivity({
+      action: roleRegistrationAction(role),
+      userName: user.name,
+      entityType: "user",
+    });
+
+    res.status(201).json({
+      message: `${role.charAt(0).toUpperCase() + role.slice(1)} account created successfully`,
+      user,
+    });
+  } catch (err) {
+    await removeUpload(uploadedAvatar);
+    throw err;
   }
+}
 
-  const user = await updateManagedUser(id, {
-    name,
-    username,
-    email,
-    role,
-    status,
-  });
+export async function updateUserAccount(req, res) {
+  const uploadedAvatar = req.file ? `avatars/${req.file.filename}` : null;
 
-  await logActivity({
-    action: `${role.charAt(0).toUpperCase() + role.slice(1)} account updated`,
-    userName: user.name,
-    entityType: "user",
-  });
+  try {
+    const id = Number(req.params.id);
+    const existing = await findById(id);
+    if (!existing) {
+      throw new AppError("User not found", 404);
+    }
 
-  res.json({ message: "User updated successfully", user });
+    const error = validateManagedUser(req.body, { isUpdate: true });
+    if (error) {
+      throw new AppError(error, 400);
+    }
+
+    const name = req.body.name.trim();
+    const email = req.body.email.trim().toLowerCase();
+    const username = req.body.username?.trim()
+      ? req.body.username.trim().toLowerCase()
+      : existing.username;
+    const role = req.body.role;
+    const status = req.body.status || existing.status || "active";
+
+    if (role === "admin" && existing.role !== "admin") {
+      throw new AppError(
+        "Cannot promote user to admin. Only Teacher and Student roles are allowed",
+        400,
+      );
+    }
+
+    if (id === req.user.id && role !== existing.role) {
+      throw new AppError("You cannot change your own role", 400);
+    }
+
+    if (id === req.user.id && status === "inactive") {
+      throw new AppError("You cannot deactivate your own active admin session", 400);
+    }
+
+    if (
+      existing.role === "admin" &&
+      existing.status === "active" &&
+      (role !== "admin" || status !== "active")
+    ) {
+      const adminCount = await countAdmins();
+      if (adminCount <= 1) {
+        throw new AppError(
+          "Cannot demote or deactivate the last active administrator",
+          400,
+        );
+      }
+    }
+
+    const emailOwner = await findByEmail(email);
+    if (emailOwner && emailOwner.id !== id) {
+      throw new AppError("Email is already registered to another user", 409);
+    }
+
+    if (username) {
+      const usernameOwner = await findByUsername(username);
+      if (usernameOwner && usernameOwner.id !== id) {
+        throw new AppError("Username is already taken by another user", 409);
+      }
+    }
+
+    let user = await updateManagedUser(id, {
+      name,
+      username,
+      email,
+      role,
+      status,
+    });
+
+    if (uploadedAvatar) {
+      user = await setAvatar(id, uploadedAvatar);
+      await removeUpload(existing.avatar_path);
+    }
+
+    await logActivity({
+      action: `${role.charAt(0).toUpperCase() + role.slice(1)} account updated`,
+      userName: user.name,
+      entityType: "user",
+    });
+
+    res.json({ message: "User updated successfully", user });
+  } catch (err) {
+    await removeUpload(uploadedAvatar);
+    throw err;
+  }
 }
 
 export async function resetUserAccountPassword(req, res) {
@@ -240,6 +272,7 @@ export async function deleteUserAccount(req, res) {
   }
 
   const deleted = await deleteManagedUser(id);
+  await removeUpload(deleted?.avatar_path);
   await logActivity({
     action: `${deleted.role.charAt(0).toUpperCase() + deleted.role.slice(1)} account removed`,
     userName: deleted.name,
@@ -358,70 +391,90 @@ export async function getPublishedExams(req, res) {
 }
 
 export async function createExamRecord(req, res) {
-  const error = validateExam(req.body);
-  if (error) {
-    throw new AppError(error, 400);
+  const uploadedDoc = req.file ? `documents/${req.file.filename}` : null;
+
+  try {
+    const error = validateExam(req.body);
+    if (error) {
+      throw new AppError(error, 400);
+    }
+
+    const subject = await findSubjectById(Number(req.body.subjectId));
+    if (!subject) {
+      throw new AppError("Selected subject does not exist", 400);
+    }
+
+    const exam = await createExam({
+      title: req.body.title.trim(),
+      subjectId: Number(req.body.subjectId),
+      durationMinutes: Number(req.body.durationMinutes),
+      totalMarks: Number(req.body.totalMarks),
+      passingMarks: Number(req.body.passingMarks),
+      scheduledAt: req.body.scheduledAt || null,
+      status: req.body.status || "draft",
+      documentPath: uploadedDoc,
+      createdBy: req.user.id,
+    });
+
+    await logActivity({
+      action: "Exam created",
+      userName: exam.title,
+      entityType: "exam",
+    });
+
+    res.status(201).json({ message: "Exam created successfully", exam });
+  } catch (err) {
+    await removeUpload(uploadedDoc);
+    throw err;
   }
-
-  const subject = await findSubjectById(Number(req.body.subjectId));
-  if (!subject) {
-    throw new AppError("Selected subject does not exist", 400);
-  }
-
-  const exam = await createExam({
-    title: req.body.title.trim(),
-    subjectId: Number(req.body.subjectId),
-    durationMinutes: Number(req.body.durationMinutes),
-    totalMarks: Number(req.body.totalMarks),
-    passingMarks: Number(req.body.passingMarks),
-    scheduledAt: req.body.scheduledAt || null,
-    status: req.body.status || "draft",
-    createdBy: req.user.id,
-  });
-
-  await logActivity({
-    action: "Exam created",
-    userName: exam.title,
-    entityType: "exam",
-  });
-
-  res.status(201).json({ message: "Exam created successfully", exam });
 }
 
 export async function updateExamRecord(req, res) {
-  const id = Number(req.params.id);
-  const existing = await findExamById(id);
-  if (!existing) {
-    throw new AppError("Exam not found", 404);
+  const uploadedDoc = req.file ? `documents/${req.file.filename}` : null;
+
+  try {
+    const id = Number(req.params.id);
+    const existing = await findExamById(id);
+    if (!existing) {
+      throw new AppError("Exam not found", 404);
+    }
+
+    const error = validateExam(req.body);
+    if (error) {
+      throw new AppError(error, 400);
+    }
+
+    const subject = await findSubjectById(Number(req.body.subjectId));
+    if (!subject) {
+      throw new AppError("Selected subject does not exist", 400);
+    }
+
+    const exam = await updateExam(id, {
+      title: req.body.title.trim(),
+      subjectId: Number(req.body.subjectId),
+      durationMinutes: Number(req.body.durationMinutes),
+      totalMarks: Number(req.body.totalMarks),
+      passingMarks: Number(req.body.passingMarks),
+      scheduledAt: req.body.scheduledAt || null,
+      status: req.body.status || existing.status,
+      documentPath: uploadedDoc,
+    });
+
+    if (uploadedDoc && existing.document_path) {
+      await removeUpload(existing.document_path);
+    }
+
+    await logActivity({
+      action: "Exam updated",
+      userName: exam.title,
+      entityType: "exam",
+    });
+
+    res.json({ message: "Exam updated successfully", exam });
+  } catch (err) {
+    await removeUpload(uploadedDoc);
+    throw err;
   }
-
-  const error = validateExam(req.body);
-  if (error) {
-    throw new AppError(error, 400);
-  }
-
-  const subject = await findSubjectById(Number(req.body.subjectId));
-  if (!subject) {
-    throw new AppError("Selected subject does not exist", 400);
-  }
-
-  const exam = await updateExam(id, {
-    title: req.body.title.trim(),
-    subjectId: Number(req.body.subjectId),
-    durationMinutes: Number(req.body.durationMinutes),
-    totalMarks: Number(req.body.totalMarks),
-    passingMarks: Number(req.body.passingMarks),
-    scheduledAt: req.body.scheduledAt || null,
-    status: req.body.status || existing.status,
-  });
-
-  await logActivity({
-    action: "Exam updated",
-    userName: exam.title,
-    entityType: "exam",
-  });
-
-  res.json({ message: "Exam updated successfully", exam });
 }
 
 export async function deleteExamRecord(req, res) {
@@ -430,6 +483,7 @@ export async function deleteExamRecord(req, res) {
   if (!deleted) {
     throw new AppError("Exam not found", 404);
   }
+  await removeUpload(deleted.document_path);
 
   await logActivity({
     action: "Exam deleted",
@@ -522,4 +576,29 @@ export async function getReports(req, res) {
     getActivities({ limit: 50 }),
   ]);
   res.json({ ...reports, activities });
+}
+
+export async function getTeacherResults(req, res) {
+  const results = await listAllAttempts();
+  res.json({ results });
+}
+
+export async function updateTeacherResultRemarks(req, res) {
+  const id = Number(req.params.id);
+  const existing = await findAttemptById(id);
+  if (!existing) {
+    throw new AppError("Submission not found", 404);
+  }
+  const remarks = typeof req.body?.teacherRemarks === "string" ? req.body.teacherRemarks.trim() : "";
+  const updated = await updateAttemptRemarks(id, remarks);
+  res.json({ message: "Remarks updated", result: updated });
+}
+
+export async function deleteTeacherResult(req, res) {
+  const id = Number(req.params.id);
+  const deleted = await deleteAttempt(id);
+  if (!deleted) {
+    throw new AppError("Submission not found", 404);
+  }
+  res.json({ message: "Submission deleted", result: deleted });
 }

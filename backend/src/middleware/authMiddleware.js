@@ -31,7 +31,8 @@ export async function authenticate(req, res, next) {
 
   req.user = {
     id: user.id,
-    role: user.role
+    role: user.role,
+    avatar_path: user.avatar_path || null,
   };
 
   next();

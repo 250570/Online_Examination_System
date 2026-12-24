@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { fetchStudentExams } from "../../api/student";
 import Alert from "../../components/ui/Alert";
 import Badge from "../../components/ui/Badge";
 import DataTable from "../../components/ui/DataTable";
 import { useDebounce } from "../../hooks/useDebounce";
+import { uploadUrl } from "../../utils/urls";
 
 export default function StudentAvailableExams() {
   const [exams, setExams] = useState([]);
@@ -51,9 +53,38 @@ export default function StudentAvailableExams() {
     },
     { key: "question_count", label: "Questions" },
     {
+      key: "document_path",
+      label: "PDF",
+      render: (row) =>
+        row.document_path ? (
+          <a
+            href={uploadUrl(row.document_path)}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs font-semibold text-brand-600 hover:underline"
+          >
+            View PDF
+          </a>
+        ) : (
+          <span className="text-xs text-slate-400">—</span>
+        ),
+    },
+    {
       key: "status",
       label: "Status",
       render: (row) => <Badge tone={row.status}>{row.status}</Badge>,
+    },
+    {
+      key: "actions",
+      label: "Action",
+      render: (row) => (
+        <Link
+          to={`/student/exams/${row.id}/take`}
+          className="inline-flex rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+        >
+          Start Exam
+        </Link>
+      ),
     },
   ];
 

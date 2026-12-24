@@ -1,0 +1,233 @@
+{
+  "info": {
+    "name": "Online Examination System - Sprint 5 API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Admin / Teacher / Student)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"admin@exam.local\",\n  \"password\": \"ChangeMe@123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Get Current User (/me)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Update Own Profile",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Name\",\n  \"username\": \"updateduser\",\n  \"email\": \"updated@exam.local\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/profile"
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"ChangeMe@123\",\n  \"newPassword\": \"NewPass@123\",\n  \"confirmPassword\": \"NewPass@123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/change-password"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile Avatar",
+      "item": [
+        {
+          "name": "Upload / Replace Avatar (form-data)",
+          "request": {
+            "method": "PUT",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "avatar", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/profile/avatar"
+          }
+        },
+        {
+          "name": "Delete Avatar (Admin only)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/profile/avatar"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "List Users",
+          "request": { "method": "GET", "url": "{{baseUrl}}/admin/users" }
+        },
+        {
+          "name": "Create Teacher/Student with Mandatory Photo (form-data)",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "Student One", "type": "text" },
+                { "key": "username", "value": "student1", "type": "text" },
+                { "key": "email", "value": "student1@exam.local", "type": "text" },
+                { "key": "password", "value": "Password@123", "type": "text" },
+                { "key": "role", "value": "student", "type": "text" },
+                { "key": "status", "value": "active", "type": "text" },
+                { "key": "avatar", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/users"
+          }
+        },
+        {
+          "name": "Create Subject",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Web Development\",\n  \"code\": \"WEB101\",\n  \"description\": \"Full stack web\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/subjects"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Teacher",
+      "item": [
+        {
+          "name": "List Teacher Subjects",
+          "request": { "method": "GET", "url": "{{baseUrl}}/teacher/subjects" }
+        },
+        {
+          "name": "Create Exam with Optional PDF (form-data)",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Midterm Exam", "type": "text" },
+                { "key": "subjectId", "value": "1", "type": "text" },
+                { "key": "durationMinutes", "value": "60", "type": "text" },
+                { "key": "totalMarks", "value": "100", "type": "text" },
+                { "key": "passingMarks", "value": "40", "type": "text" },
+                { "key": "status", "value": "published", "type": "text" },
+                { "key": "document", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/teacher/exams"
+          }
+        },
+        {
+          "name": "Add Question to Exam",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questionText\": \"What does HTTP stand for?\",\n  \"optionA\": \"HyperText Transfer Protocol\",\n  \"optionB\": \"High Transfer Text Protocol\",\n  \"optionC\": \"Hyperlink Text Transport Process\",\n  \"optionD\": \"None of the above\",\n  \"correctOption\": \"A\",\n  \"marks\": 5\n}"
+            },
+            "url": "{{baseUrl}}/teacher/exams/1/questions"
+          }
+        },
+        {
+          "name": "List Student Submissions",
+          "request": { "method": "GET", "url": "{{baseUrl}}/teacher/results" }
+        },
+        {
+          "name": "Update Submission Remarks",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"teacherRemarks\": \"Well done!\"\n}" },
+            "url": "{{baseUrl}}/teacher/results/1"
+          }
+        },
+        {
+          "name": "Delete Submission",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/teacher/results/1" }
+        }
+      ]
+    },
+    {
+      "name": "Student",
+      "item": [
+        {
+          "name": "List Published Exams",
+          "request": { "method": "GET", "url": "{{baseUrl}}/student/exams" }
+        },
+        {
+          "name": "Get Exam Questions for Taking",
+          "request": { "method": "GET", "url": "{{baseUrl}}/student/exams/1/take" }
+        },
+        {
+          "name": "Submit Exam Attempt",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": { \"1\": \"A\" },\n  \"notes\": \"Completed on time\",\n  \"status\": \"submitted\"\n}"
+            },
+            "url": "{{baseUrl}}/student/exams/1/attempts"
+          }
+        },
+        {
+          "name": "List My Attempts",
+          "request": { "method": "GET", "url": "{{baseUrl}}/student/attempts" }
+        },
+        {
+          "name": "Update Attempt Notes",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Reviewed answers\"\n}" },
+            "url": "{{baseUrl}}/student/attempts/1"
+          }
+        },
+        {
+          "name": "Delete Attempt",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/student/attempts/1" }
+        }
+      ]
+    }
+  ]
+}

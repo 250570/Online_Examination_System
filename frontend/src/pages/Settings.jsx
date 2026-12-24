@@ -6,6 +6,7 @@ import {
   updateProfile,
 } from "../api/auth";
 import Alert from "../components/ui/Alert";
+import AvatarUploader from "../components/profile/AvatarUploader";
 import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
@@ -142,6 +143,10 @@ export default function Settings() {
 
           <Alert className="mt-4">{profileError}</Alert>
           <Alert type="success" className="mt-4">{profileSuccess}</Alert>
+
+          <div className="mt-4 border-b border-slate-100 pb-4">
+            <AvatarUploader allowRemove={true} />
+          </div>
 
           {editingProfile ? (
             <form onSubmit={handleProfileSubmit} noValidate className="mt-4 flex flex-col gap-4">

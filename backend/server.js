@@ -6,6 +6,8 @@ import authRoutes from "./src/routes/authRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
 import teacherRoutes from "./src/routes/teacherRoutes.js";
 import studentPortalRoutes from "./src/routes/studentPortalRoutes.js";
+import profileRoutes from "./src/routes/profileRoutes.js";
+import { UPLOAD_ROOT } from "./src/config/paths.js";
 import { logger } from "./src/middleware/logger.js";
 import { notFound } from "./src/middleware/notFound.js";
 import { errorHandler } from "./src/middleware/errorHandler.js";
@@ -49,7 +51,9 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+app.use("/uploads", express.static(UPLOAD_ROOT));
 app.use("/api/auth", authRoutes);
+app.use("/api/profile", profileRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/teacher", teacherRoutes);
 app.use("/api/student", studentPortalRoutes);

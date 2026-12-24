@@ -1,4 +1,12 @@
+import multer from "multer";
+
 export function errorHandler(err, req, res, next) {
+    if (err instanceof multer.MulterError) {
+        if (err.code === "LIMIT_FILE_SIZE") {
+            return res.status(400).json({ message: "Uploaded file is too large" });
+        }
+        return res.status(400).json({ message: err.message });
+    }
     if (err.type === "entity.parse.failed") {
         return res.status(400).json({ message: "Invalid JSON in request body" });
     }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import Avatar from "../ui/Avatar";
 import { GraduationCapLogo, LogoutIcon } from "../ui/Icons";
 
 export default function PortalLayout({
@@ -127,6 +128,7 @@ export default function PortalLayout({
               aria-expanded={dropdownOpen}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-100"
             >
+              <Avatar user={user} size="sm" />
               <span>{roleLabel}</span>
               <svg
                 viewBox="0 0 20 20"

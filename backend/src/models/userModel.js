@@ -22,6 +22,7 @@ export async function createUsersTable() {
     ALTER TABLE users
       ADD COLUMN IF NOT EXISTS username VARCHAR(100) UNIQUE,
       ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'active',
+      ADD COLUMN IF NOT EXISTS avatar_path TEXT,
       ADD COLUMN IF NOT EXISTS reset_token_hash TEXT,
       ADD COLUMN IF NOT EXISTS reset_token_expires TIMESTAMP
   `);
@@ -47,7 +48,7 @@ export async function createUsersTable() {
   `);
 }
 
-const PUBLIC_COLUMNS = "id, name, username, email, role, status, created_at";
+const PUBLIC_COLUMNS = "id, name, username, email, role, status, avatar_path, created_at";
 
 export async function findByEmail(email) {
   const result = await pool.query("SELECT * FROM users WHERE LOWER(email) = LOWER($1)", [
@@ -119,12 +120,21 @@ export async function createManagedUser({
   passwordHash,
   role,
   status = "active",
+  avatarPath = null,
 }) {
   const result = await pool.query(
-    `INSERT INTO users (name, username, email, password_hash, role, status)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO users (name, username, email, password_hash, role, status, avatar_path)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING ${PUBLIC_COLUMNS}`,
-    [name, username || null, email, passwordHash, role, status],
+    [name, username || null, email, passwordHash, role, status, avatarPath],
+  );
+  return result.rows[0];
+}
+
+export async function setAvatar(id, avatarPath) {
+  const result = await pool.query(
+    `UPDATE users SET avatar_path = $1 WHERE id = $2 RETURNING ${PUBLIC_COLUMNS}`,
+    [avatarPath, id],
   );
   return result.rows[0];
 }

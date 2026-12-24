@@ -4,6 +4,7 @@ import {
   HomeIcon,
   QuestionCircleIcon,
   ReportsIcon,
+  ResultsIcon,
   SettingsIcon,
   SubjectsIcon,
 } from "../ui/Icons";
@@ -13,7 +14,7 @@ const navItems = [
   { to: "/teacher/subjects", label: "Subjects", icon: SubjectsIcon },
   { to: "/teacher/exams", label: "Exams", icon: ExamsIcon },
   { to: "/teacher/questions", label: "Questions", icon: QuestionCircleIcon },
-  { to: "/teacher/results", label: "Results", icon: ReportsIcon },
+  { to: "/teacher/results", label: "Results", icon: ResultsIcon },
   { to: "/teacher/reports", label: "Reports", icon: ReportsIcon },
   { to: "/teacher/profile", label: "Profile", icon: SettingsIcon },
 ];

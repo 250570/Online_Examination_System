@@ -63,6 +63,7 @@ export async function login(req, res) {
       email: user.email,
       role: user.role,
       status: user.status,
+      avatar_path: user.avatar_path || null,
       created_at: user.created_at,
     },
   });

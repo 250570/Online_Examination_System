@@ -13,6 +13,7 @@ import DataTable from "../../components/ui/DataTable";
 import Input from "../../components/ui/Input";
 import Modal from "../../components/ui/Modal";
 import { useDebounce } from "../../hooks/useDebounce";
+import { uploadUrl } from "../../utils/urls";
 import { validateExamForm } from "../../utils/Validators";
 
 const EMPTY_EXAM = {
@@ -38,6 +39,7 @@ export default function TeacherExams() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingExam, setEditingExam] = useState(null);
   const [form, setForm] = useState(EMPTY_EXAM);
+  const [documentFile, setDocumentFile] = useState(null);
   const [formErrors, setFormErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -85,6 +87,7 @@ export default function TeacherExams() {
 
   function openCreate() {
     setEditingExam(null);
+    setDocumentFile(null);
     setForm({
       ...EMPTY_EXAM,
       subjectId: subjects[0]?.id ? String(subjects[0].id) : "",
@@ -96,6 +99,7 @@ export default function TeacherExams() {
 
   function openEdit(exam) {
     setEditingExam(exam);
+    setDocumentFile(null);
     setForm({
       title: exam.title || "",
       subjectId: String(exam.subject_id || ""),
@@ -121,15 +125,19 @@ export default function TeacherExams() {
 
     setSaving(true);
     try {
-      const payload = {
-        title: form.title.trim(),
-        subjectId: Number(form.subjectId),
-        durationMinutes: Number(form.durationMinutes),
-        totalMarks: Number(form.totalMarks),
-        passingMarks: Number(form.passingMarks),
-        scheduledAt: form.scheduledAt || null,
-        status: form.status,
-      };
+      const payload = new FormData();
+      payload.append("title", form.title.trim());
+      payload.append("subjectId", String(Number(form.subjectId)));
+      payload.append("durationMinutes", String(Number(form.durationMinutes)));
+      payload.append("totalMarks", String(Number(form.totalMarks)));
+      payload.append("passingMarks", String(Number(form.passingMarks)));
+      if (form.scheduledAt) {
+        payload.append("scheduledAt", form.scheduledAt);
+      }
+      payload.append("status", form.status);
+      if (documentFile) {
+        payload.append("document", documentFile);
+      }
       if (editingExam) {
         const res = await updateTeacherExam(editingExam.id, payload);
         setNotice(res.message || "Exam updated successfully.");
@@ -177,6 +185,23 @@ export default function TeacherExams() {
       render: (row) => `${row.total_marks} (Pass: ${row.passing_marks})`,
     },
     { key: "question_count", label: "Questions" },
+    {
+      key: "document_path",
+      label: "PDF",
+      render: (row) =>
+        row.document_path ? (
+          <a
+            href={uploadUrl(row.document_path)}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs font-semibold text-brand-600 hover:underline"
+          >
+            View PDF
+          </a>
+        ) : (
+          <span className="text-xs text-slate-400">—</span>
+        ),
+    },
     {
       key: "status",
       label: "Status",
@@ -350,6 +375,20 @@ export default function TeacherExams() {
             value={form.scheduledAt}
             onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })}
           />
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="teacher-exam-pdf" className="text-sm font-semibold text-slate-900">
+              Instructions / Syllabus PDF (Optional)
+            </label>
+            <input
+              id="teacher-exam-pdf"
+              type="file"
+              accept="application/pdf"
+              onChange={(e) => setDocumentFile(e.target.files?.[0] || null)}
+              className="block w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-200"
+            />
+            <p className="text-xs text-slate-500">PDF up to 5 MB.</p>
+          </div>
 
           <div className="mt-2 flex justify-end gap-3">
             <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>

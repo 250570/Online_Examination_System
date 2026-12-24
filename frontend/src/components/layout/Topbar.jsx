@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import Avatar from "../ui/Avatar";
 
 export default function Topbar({ onOpenMenu }) {
   const { user, logout } = useAuth();
@@ -45,6 +46,7 @@ export default function Topbar({ onOpenMenu }) {
           aria-expanded={dropdownOpen}
           className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-100"
         >
+          <Avatar user={user} size="sm" />
           <span>Admin</span>
           <svg
             viewBox="0 0 20 20"

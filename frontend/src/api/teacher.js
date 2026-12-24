@@ -53,3 +53,18 @@ export function deleteTeacherQuestion(id) {
 export function fetchTeacherReports() {
   return api("/teacher/reports");
 }
+
+export function fetchTeacherResults() {
+  return api("/teacher/results");
+}
+
+export function updateTeacherResultRemarks(id, teacherRemarks) {
+  return api(`/teacher/results/${id}`, {
+    method: "PUT",
+    body: { teacherRemarks },
+  });
+}
+
+export function deleteTeacherResult(id) {
+  return api(`/teacher/results/${id}`, { method: "DELETE" });
+}

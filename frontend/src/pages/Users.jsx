@@ -8,6 +8,7 @@ import {
   updateUserAccount,
 } from "../api/admin";
 import Alert from "../components/ui/Alert";
+import Avatar from "../components/ui/Avatar";
 import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
 import DataTable from "../components/ui/DataTable";
@@ -158,11 +159,14 @@ export default function Users() {
       key: "name",
       label: "Name",
       render: (row) => (
-        <div>
-          <p className="font-semibold text-slate-900">{row.name}</p>
-          <p className="text-xs text-slate-500">
-            @{row.username || row.email.split("@")[0]}
-          </p>
+        <div className="flex items-center gap-3">
+          <Avatar user={row} size="sm" />
+          <div>
+            <p className="font-semibold text-slate-900">{row.name}</p>
+            <p className="text-xs text-slate-500">
+              @{row.username || row.email.split("@")[0]}
+            </p>
+          </div>
         </div>
       ),
     },

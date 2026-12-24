@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { authenticate, authorizeRoles } from "../middleware/authMiddleware.js";
+import { checkFileSignature } from "../middleware/checkFileSignature.js";
+import { uploadAvatar, uploadPdf } from "../middleware/upload.js";
 import {
   getDashboard,
   getActivityFeed,
@@ -32,8 +34,8 @@ router.get("/activities", getActivityFeed);
 router.get("/reports", getReports);
 
 router.get("/users", getUsers);
-router.post("/users", createUserAccount);
-router.put("/users/:id", updateUserAccount);
+router.post("/users", uploadAvatar, checkFileSignature, createUserAccount);
+router.put("/users/:id", uploadAvatar, checkFileSignature, updateUserAccount);
 router.patch("/users/:id/password", resetUserAccountPassword);
 router.delete("/users/:id", deleteUserAccount);
 
@@ -43,8 +45,8 @@ router.put("/subjects/:id", updateSubjectRecord);
 router.delete("/subjects/:id", deleteSubjectRecord);
 
 router.get("/exams", getExams);
-router.post("/exams", createExamRecord);
-router.put("/exams/:id", updateExamRecord);
+router.post("/exams", uploadPdf, checkFileSignature, createExamRecord);
+router.put("/exams/:id", uploadPdf, checkFileSignature, updateExamRecord);
 router.delete("/exams/:id", deleteExamRecord);
 
 router.get("/exams/:examId/questions", getExamQuestions);

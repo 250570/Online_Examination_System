@@ -16,6 +16,7 @@ import DataTable from "../components/ui/DataTable";
 import Input from "../components/ui/Input";
 import Modal from "../components/ui/Modal";
 import { useDebounce } from "../hooks/useDebounce";
+import { uploadUrl } from "../utils/urls";
 import { validateExamForm, validateQuestionForm } from "../utils/Validators";
 
 const EMPTY_EXAM = {
@@ -51,6 +52,7 @@ export default function Exams() {
   const [examModalOpen, setExamModalOpen] = useState(false);
   const [editingExam, setEditingExam] = useState(null);
   const [examForm, setExamForm] = useState(EMPTY_EXAM);
+  const [documentFile, setDocumentFile] = useState(null);
   const [examErrors, setExamErrors] = useState({});
   const [examServerError, setExamServerError] = useState("");
   const [savingExam, setSavingExam] = useState(false);
@@ -102,6 +104,7 @@ export default function Exams() {
 
   function openCreateExam() {
     setEditingExam(null);
+    setDocumentFile(null);
     setExamForm({
       ...EMPTY_EXAM,
       subjectId: subjects[0]?.id ? String(subjects[0].id) : "",
@@ -113,6 +116,7 @@ export default function Exams() {
 
   function openEditExam(exam) {
     setEditingExam(exam);
+    setDocumentFile(null);
     setExamForm({
       title: exam.title || "",
       subjectId: String(exam.subject_id || ""),
@@ -138,15 +142,19 @@ export default function Exams() {
 
     setSavingExam(true);
     try {
-      const payload = {
-        title: examForm.title.trim(),
-        subjectId: Number(examForm.subjectId),
-        durationMinutes: Number(examForm.durationMinutes),
-        totalMarks: Number(examForm.totalMarks),
-        passingMarks: Number(examForm.passingMarks),
-        scheduledAt: examForm.scheduledAt || null,
-        status: examForm.status,
-      };
+      const payload = new FormData();
+      payload.append("title", examForm.title.trim());
+      payload.append("subjectId", String(Number(examForm.subjectId)));
+      payload.append("durationMinutes", String(Number(examForm.durationMinutes)));
+      payload.append("totalMarks", String(Number(examForm.totalMarks)));
+      payload.append("passingMarks", String(Number(examForm.passingMarks)));
+      if (examForm.scheduledAt) {
+        payload.append("scheduledAt", examForm.scheduledAt);
+      }
+      payload.append("status", examForm.status);
+      if (documentFile) {
+        payload.append("document", documentFile);
+      }
       if (editingExam) {
         const res = await updateExam(editingExam.id, payload);
         setNotice(res.message || "Exam updated.");
@@ -256,6 +264,23 @@ export default function Exams() {
       key: "question_count",
       label: "Questions",
       render: (row) => row.question_count ?? 0,
+    },
+    {
+      key: "document_path",
+      label: "PDF",
+      render: (row) =>
+        row.document_path ? (
+          <a
+            href={uploadUrl(row.document_path)}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs font-semibold text-brand-600 hover:underline"
+          >
+            View PDF
+          </a>
+        ) : (
+          <span className="text-xs text-slate-400">—</span>
+        ),
     },
     {
       key: "status",
@@ -444,6 +469,20 @@ export default function Exams() {
                 <option value="completed">Completed</option>
               </select>
             </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="admin-exam-pdf" className="text-sm font-semibold text-slate-900">
+              Instructions / Syllabus PDF (Optional)
+            </label>
+            <input
+              id="admin-exam-pdf"
+              type="file"
+              accept="application/pdf"
+              onChange={(e) => setDocumentFile(e.target.files?.[0] || null)}
+              className="block w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-200"
+            />
+            <p className="text-xs text-slate-500">PDF up to 5 MB.</p>
           </div>
 
           <div className="flex justify-end gap-3">

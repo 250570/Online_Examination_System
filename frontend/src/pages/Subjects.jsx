@@ -12,11 +12,13 @@ import DataTable from "../components/ui/DataTable";
 import Input from "../components/ui/Input";
 import Modal from "../components/ui/Modal";
 import { useDebounce } from "../hooks/useDebounce";
+import { useToast } from "../hooks/useToast";
 import { validateSubjectForm } from "../utils/Validators";
 
 const EMPTY_FORM = { name: "", code: "", description: "", teacherId: "" };
 
 export default function Subjects() {
+  const toast = useToast();
   const [subjects, setSubjects] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [search, setSearch] = useState("");
@@ -107,15 +109,20 @@ export default function Subjects() {
       };
       if (editing) {
         const res = await updateSubject(editing.id, payload);
-        setNotice(res.message || "Subject updated.");
+        const msg = res.message || "Subject updated.";
+        setNotice(msg);
+        toast(msg);
       } else {
         const res = await createSubject(payload);
-        setNotice(res.message || "Subject added.");
+        const msg = res.message || "Subject added.";
+        setNotice(msg);
+        toast(msg);
       }
       setModalOpen(false);
       await loadData();
     } catch (err) {
       setFormError(err.message);
+      toast(err.message, "error");
     } finally {
       setSaving(false);
     }
@@ -129,10 +136,13 @@ export default function Subjects() {
     setNotice("");
     try {
       const res = await deleteSubject(subject.id);
-      setNotice(res.message || "Subject deleted.");
+      const msg = res.message || "Subject deleted.";
+      setNotice(msg);
+      toast(msg);
       await loadData();
     } catch (err) {
       setError(err.message);
+      toast(err.message, "error");
     }
   }
 

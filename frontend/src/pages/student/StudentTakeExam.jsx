@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useToast } from "../../hooks/useToast";
 import {
   fetchExamToTake,
   fetchStudentAttempts,
@@ -17,6 +18,7 @@ export default function StudentTakeExam() {
   const [searchParams] = useSearchParams();
   const attemptId = searchParams.get("attemptId");
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [exam, setExam] = useState(null);
   const [questions, setQuestions] = useState([]);
@@ -68,11 +70,13 @@ export default function StudentTakeExam() {
       } else {
         await submitExamAttempt(examId, { answers, notes, status });
       }
+      toast(status === "submitted" ? "Exam submitted successfully!" : "Draft saved.");
       navigate(status === "submitted" ? "/student/results" : "/student/my-exams", {
         replace: true,
       });
     } catch (err) {
       setError(err.message);
+      toast(err.message, "error");
     } finally {
       setSaving(false);
     }

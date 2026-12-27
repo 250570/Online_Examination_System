@@ -17,6 +17,7 @@ import PasswordInput from "../components/ui/PasswordInput";
 import UserFormModal from "../components/users/UserFormModal";
 import { useAuth } from "../hooks/useAuth";
 import { useDebounce } from "../hooks/useDebounce";
+import { useToast } from "../hooks/useToast";
 
 const ROLE_TABS = [
   { key: "all", label: "All Users" },
@@ -26,6 +27,7 @@ const ROLE_TABS = [
 
 export default function Users() {
   const { user: currentUser } = useAuth();
+  const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialRole = searchParams.get("role") || "all";
 
@@ -107,10 +109,14 @@ export default function Users() {
     setNotice("");
     if (editingUser) {
       const data = await updateUserAccount(editingUser.id, payload);
-      setNotice(data.message || "User updated successfully.");
+      const msg = data.message || "User updated successfully.";
+      setNotice(msg);
+      toast(msg);
     } else {
       const data = await createUserAccount(payload);
-      setNotice(data.message || "User created successfully.");
+      const msg = data.message || "User created successfully.";
+      setNotice(msg);
+      toast(msg);
     }
     await loadUsers();
   }
@@ -127,10 +133,13 @@ export default function Users() {
     setNotice("");
     try {
       const data = await deleteUserAccount(targetUser.id);
-      setNotice(data.message || "User deleted.");
+      const msg = data.message || "User deleted.";
+      setNotice(msg);
+      toast(msg);
       await loadUsers();
     } catch (err) {
       setError(err.message);
+      toast(err.message, "error");
     }
   }
 
@@ -144,11 +153,14 @@ export default function Users() {
     setResettingPassword(true);
     try {
       const data = await resetUserPassword(passwordModalUser.id, newPassword);
-      setNotice(data.message || "Password updated.");
+      const msg = data.message || "Password updated.";
+      setNotice(msg);
+      toast(msg);
       setPasswordModalUser(null);
       setNewPassword("");
     } catch (err) {
       setPasswordError(err.message);
+      toast(err.message, "error");
     } finally {
       setResettingPassword(false);
     }

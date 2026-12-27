@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useToast } from "../../hooks/useToast";
 import {
   deleteStudentAttempt,
   fetchStudentAttempts,
@@ -12,6 +13,7 @@ import DataTable from "../../components/ui/DataTable";
 import Modal from "../../components/ui/Modal";
 
 export default function StudentHistory() {
+  const toast = useToast();
   const [attempts, setAttempts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -60,11 +62,14 @@ export default function StudentHistory() {
     setError("");
     try {
       const res = await updateStudentAttempt(editing.id, { notes });
-      setNotice(res.message || "Notes updated.");
+      const msg = res.message || "Notes updated.";
+      setNotice(msg);
+      toast(msg);
       setEditing(null);
       await loadHistory();
     } catch (err) {
       setError(err.message);
+      toast(err.message, "error");
     } finally {
       setSaving(false);
     }
@@ -76,10 +81,13 @@ export default function StudentHistory() {
     setNotice("");
     try {
       const res = await deleteStudentAttempt(attempt.id);
-      setNotice(res.message || "Attempt deleted.");
+      const msg = res.message || "Attempt deleted.";
+      setNotice(msg);
+      toast(msg);
       await loadHistory();
     } catch (err) {
       setError(err.message);
+      toast(err.message, "error");
     }
   }
 

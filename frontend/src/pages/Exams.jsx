@@ -16,6 +16,7 @@ import DataTable from "../components/ui/DataTable";
 import Input from "../components/ui/Input";
 import Modal from "../components/ui/Modal";
 import { useDebounce } from "../hooks/useDebounce";
+import { useToast } from "../hooks/useToast";
 import { uploadUrl } from "../utils/urls";
 import { validateExamForm, validateQuestionForm } from "../utils/Validators";
 
@@ -40,6 +41,7 @@ const EMPTY_QUESTION = {
 };
 
 export default function Exams() {
+  const toast = useToast();
   const [exams, setExams] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -157,15 +159,20 @@ export default function Exams() {
       }
       if (editingExam) {
         const res = await updateExam(editingExam.id, payload);
-        setNotice(res.message || "Exam updated.");
+        const msg = res.message || "Exam updated.";
+        setNotice(msg);
+        toast(msg);
       } else {
         const res = await createExam(payload);
-        setNotice(res.message || "Exam created.");
+        const msg = res.message || "Exam created.";
+        setNotice(msg);
+        toast(msg);
       }
       setExamModalOpen(false);
       await loadData();
     } catch (err) {
       setExamServerError(err.message);
+      toast(err.message, "error");
     } finally {
       setSavingExam(false);
     }
@@ -179,10 +186,13 @@ export default function Exams() {
     setNotice("");
     try {
       const res = await deleteExam(exam.id);
-      setNotice(res.message || "Exam deleted.");
+      const msg = res.message || "Exam deleted.";
+      setNotice(msg);
+      toast(msg);
       await loadData();
     } catch (err) {
       setError(err.message);
+      toast(err.message, "error");
     }
   }
 
@@ -215,12 +225,14 @@ export default function Exams() {
         ...questionForm,
         marks: Number(questionForm.marks),
       });
+      toast("Question added.");
       setQuestionForm(EMPTY_QUESTION);
       const refreshed = await fetchExamQuestions(questionExam.id);
       setQuestions(refreshed.questions || []);
       await loadData();
     } catch (err) {
       setQuestionServerError(err.message);
+      toast(err.message, "error");
     } finally {
       setSavingQuestion(false);
     }
@@ -229,11 +241,13 @@ export default function Exams() {
   async function handleDeleteQuestion(qId) {
     try {
       await deleteQuestion(qId);
+      toast("Question deleted.");
       const refreshed = await fetchExamQuestions(questionExam.id);
       setQuestions(refreshed.questions || []);
       await loadData();
     } catch (err) {
       setQuestionServerError(err.message);
+      toast(err.message, "error");
     }
   }
 

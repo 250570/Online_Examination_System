@@ -14,6 +14,7 @@ import Input from "../components/ui/Input";
 import Modal from "../components/ui/Modal";
 import PasswordInput from "../components/ui/PasswordInput";
 import { useAuth } from "../hooks/useAuth";
+import { useToast } from "../hooks/useToast";
 import {
   validateChangePassword,
   validateProfileForm,
@@ -22,6 +23,7 @@ import {
 export default function Settings() {
   const { user, logout, refreshUser } = useAuth();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [profileForm, setProfileForm] = useState({
     name: user?.name || "",
@@ -62,11 +64,14 @@ export default function Settings() {
     setSubmitting(true);
     try {
       const res = await changeAdminPassword(form);
-      setSuccess(res.message || "Password updated successfully.");
+      const msg = res.message || "Password updated successfully.";
+      setSuccess(msg);
+      toast(msg);
       setForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
       setEditingPassword(false);
     } catch (err) {
       setServerError(err.message);
+      toast(err.message, "error");
     } finally {
       setSubmitting(false);
     }
@@ -90,9 +95,12 @@ export default function Settings() {
       });
       await refreshUser();
       setEditingProfile(false);
-      setProfileSuccess(res.message || "Profile updated successfully.");
+      const msg = res.message || "Profile updated successfully.";
+      setProfileSuccess(msg);
+      toast(msg);
     } catch (err) {
       setProfileError(err.message);
+      toast(err.message, "error");
     } finally {
       setSavingProfile(false);
     }

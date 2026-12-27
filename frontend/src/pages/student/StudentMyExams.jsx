@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useToast } from "../../hooks/useToast";
 import { Link } from "react-router-dom";
 import { deleteStudentAttempt, fetchStudentAttempts } from "../../api/student";
 import Alert from "../../components/ui/Alert";
@@ -7,6 +8,7 @@ import Card from "../../components/ui/Card";
 import DataTable from "../../components/ui/DataTable";
 
 export default function StudentMyExams() {
+  const toast = useToast();
   const [attempts, setAttempts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -50,10 +52,13 @@ export default function StudentMyExams() {
     setError("");
     try {
       const res = await deleteStudentAttempt(attempt.id);
-      setNotice(res.message || "Draft deleted.");
+      const msg = res.message || "Draft deleted.";
+      setNotice(msg);
+      toast(msg);
       await loadAttempts();
     } catch (err) {
       setError(err.message);
+      toast(err.message, "error");
     }
   }
 

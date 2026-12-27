@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useToast } from "../../hooks/useToast";
 import {
   createTeacherQuestion,
   deleteTeacherQuestion,
@@ -25,6 +26,7 @@ const EMPTY_QUESTION = {
 };
 
 export default function TeacherQuestions() {
+  const toast = useToast();
   const [exams, setExams] = useState([]);
   const [selectedExamId, setSelectedExamId] = useState("");
   const [questions, setQuestions] = useState([]);
@@ -146,15 +148,20 @@ export default function TeacherQuestions() {
 
       if (editing) {
         const res = await updateTeacherQuestion(editing.id, payload);
-        setNotice(res.message || "Question updated.");
+        const msg = res.message || "Question updated.";
+        setNotice(msg);
+        toast(msg);
       } else {
         const res = await createTeacherQuestion(selectedExamId, payload);
-        setNotice(res.message || "Question added.");
+        const msg = res.message || "Question added.";
+        setNotice(msg);
+        toast(msg);
       }
       setModalOpen(false);
       await loadQuestions(selectedExamId);
     } catch (err) {
       setServerError(err.message);
+      toast(err.message, "error");
     } finally {
       setSaving(false);
     }
@@ -166,10 +173,13 @@ export default function TeacherQuestions() {
     setNotice("");
     try {
       const res = await deleteTeacherQuestion(questionId);
-      setNotice(res.message || "Question deleted.");
+      const msg = res.message || "Question deleted.";
+      setNotice(msg);
+      toast(msg);
       await loadQuestions(selectedExamId);
     } catch (err) {
       setError(err.message);
+      toast(err.message, "error");
     }
   }
 

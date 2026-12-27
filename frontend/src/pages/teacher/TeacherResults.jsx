@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useToast } from "../../hooks/useToast";
 import {
   deleteTeacherResult,
   fetchTeacherResults,
@@ -13,6 +14,7 @@ import DataTable from "../../components/ui/DataTable";
 import Modal from "../../components/ui/Modal";
 
 export default function TeacherResults() {
+  const toast = useToast();
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -61,11 +63,14 @@ export default function TeacherResults() {
     setError("");
     try {
       const res = await updateTeacherResultRemarks(editing.id, remarks);
-      setNotice(res.message || "Remarks updated.");
+      const msg = res.message || "Remarks updated.";
+      setNotice(msg);
+      toast(msg);
       setEditing(null);
       await loadResults();
     } catch (err) {
       setError(err.message);
+      toast(err.message, "error");
     } finally {
       setSaving(false);
     }
@@ -77,10 +82,13 @@ export default function TeacherResults() {
     setNotice("");
     try {
       const res = await deleteTeacherResult(row.id);
-      setNotice(res.message || "Submission deleted.");
+      const msg = res.message || "Submission deleted.";
+      setNotice(msg);
+      toast(msg);
       await loadResults();
     } catch (err) {
       setError(err.message);
+      toast(err.message, "error");
     }
   }
 

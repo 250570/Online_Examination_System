@@ -8,6 +8,7 @@ import Card from "../../components/ui/Card";
 import Input from "../../components/ui/Input";
 import PasswordInput from "../../components/ui/PasswordInput";
 import { useAuth } from "../../hooks/useAuth";
+import { useToast } from "../../hooks/useToast";
 import {
   validateChangePassword,
   validateProfileForm,
@@ -15,6 +16,7 @@ import {
 
 export default function TeacherProfile() {
   const { user, refreshUser } = useAuth();
+  const toast = useToast();
 
   const [profileForm, setProfileForm] = useState({
     name: user?.name || "",
@@ -55,9 +57,12 @@ export default function TeacherProfile() {
       });
       await refreshUser();
       setEditingProfile(false);
-      setProfileSuccess(res.message || "Profile updated successfully.");
+      const msg = res.message || "Profile updated successfully.";
+      setProfileSuccess(msg);
+      toast(msg);
     } catch (err) {
       setProfileError(err.message);
+      toast(err.message, "error");
     } finally {
       setSavingProfile(false);
     }
@@ -74,11 +79,14 @@ export default function TeacherProfile() {
     setSavingPassword(true);
     try {
       const res = await changeAdminPassword(passwordForm);
-      setPasswordSuccess(res.message || "Password updated successfully.");
+      const msg = res.message || "Password updated successfully.";
+      setPasswordSuccess(msg);
+      toast(msg);
       setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
       setEditingPassword(false);
     } catch (err) {
       setPasswordError(err.message);
+      toast(err.message, "error");
     } finally {
       setSavingPassword(false);
     }

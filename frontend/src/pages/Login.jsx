@@ -7,12 +7,14 @@ import Input from "../components/ui/Input";
 import Modal from "../components/ui/Modal";
 import PasswordInput from "../components/ui/PasswordInput";
 import { useAuth } from "../hooks/useAuth";
+import { useToast } from "../hooks/useToast";
 import { roleHome } from "../utils/roleHome";
 import { validateLogin } from "../utils/Validators";
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [form, setForm] = useState({ username: "", password: "" });
   const [errors, setErrors] = useState({});
@@ -42,9 +44,11 @@ export default function Login() {
         identifier: form.username.trim(),
         password: form.password,
       });
+      toast(`Welcome back, ${user.name}!`);
       navigate(roleHome[user.role] || "/", { replace: true });
     } catch (error) {
       setServerError(error.message);
+      toast(error.message, "error");
     } finally {
       setSubmitting(false);
     }

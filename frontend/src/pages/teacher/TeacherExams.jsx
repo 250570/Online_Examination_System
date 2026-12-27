@@ -13,6 +13,7 @@ import DataTable from "../../components/ui/DataTable";
 import Input from "../../components/ui/Input";
 import Modal from "../../components/ui/Modal";
 import { useDebounce } from "../../hooks/useDebounce";
+import { useToast } from "../../hooks/useToast";
 import { uploadUrl } from "../../utils/urls";
 import { validateExamForm } from "../../utils/Validators";
 
@@ -27,6 +28,7 @@ const EMPTY_EXAM = {
 };
 
 export default function TeacherExams() {
+  const toast = useToast();
   const [exams, setExams] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -140,15 +142,20 @@ export default function TeacherExams() {
       }
       if (editingExam) {
         const res = await updateTeacherExam(editingExam.id, payload);
-        setNotice(res.message || "Exam updated successfully.");
+        const msg = res.message || "Exam updated successfully.";
+        setNotice(msg);
+        toast(msg);
       } else {
         const res = await createTeacherExam(payload);
-        setNotice(res.message || "Exam created successfully.");
+        const msg = res.message || "Exam created successfully.";
+        setNotice(msg);
+        toast(msg);
       }
       setModalOpen(false);
       await loadData();
     } catch (err) {
       setServerError(err.message);
+      toast(err.message, "error");
     } finally {
       setSaving(false);
     }
@@ -160,10 +167,13 @@ export default function TeacherExams() {
     setNotice("");
     try {
       const res = await deleteTeacherExam(exam.id);
-      setNotice(res.message || "Exam deleted.");
+      const msg = res.message || "Exam deleted.";
+      setNotice(msg);
+      toast(msg);
       await loadData();
     } catch (err) {
       setError(err.message);
+      toast(err.message, "error");
     }
   }
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { deleteAvatar, uploadAvatar } from "../../api/profile";
 import { useAuth } from "../../hooks/useAuth";
+import { useToast } from "../../hooks/useToast";
 import Alert from "../ui/Alert";
 import Avatar from "../ui/Avatar";
 import Button from "../ui/Button";
@@ -10,6 +11,7 @@ const MAX_BYTES = 2 * 1024 * 1024;
 
 export default function AvatarUploader({ allowRemove = false }) {
   const { user, refreshUser } = useAuth();
+  const toast = useToast();
   const inputRef = useRef(null);
   const [file, setFile] = useState(null);
   const [error, setError] = useState("");
@@ -54,9 +56,12 @@ export default function AvatarUploader({ allowRemove = false }) {
       await refreshUser();
       setFile(null);
       if (inputRef.current) inputRef.current.value = "";
-      setSuccess(res.message || "Profile picture updated.");
+      const msg = res.message || "Profile picture updated.";
+      setSuccess(msg);
+      toast(msg);
     } catch (err) {
       setError(err.message);
+      toast(err.message, "error");
     } finally {
       setBusy(false);
     }
@@ -71,9 +76,12 @@ export default function AvatarUploader({ allowRemove = false }) {
       await refreshUser();
       setFile(null);
       if (inputRef.current) inputRef.current.value = "";
-      setSuccess(res.message || "Profile picture removed.");
+      const msg = res.message || "Profile picture removed.";
+      setSuccess(msg);
+      toast(msg);
     } catch (err) {
       setError(err.message);
+      toast(err.message, "error");
     } finally {
       setBusy(false);
     }

@@ -1,21 +1,65 @@
-import { useEffect, useState } from "react";
-import { fetchReports } from "../api/admin";
+import { useCallback, useEffect, useState } from "react";
+import { clearAdminActivities, fetchReports } from "../api/admin";
 import Alert from "../components/ui/Alert";
 import Badge from "../components/ui/Badge";
+import Button from "../components/ui/Button";
+import ClearActivityModal from "../components/ui/ClearActivityModal";
 import DataTable from "../components/ui/DataTable";
+import { useToast } from "../hooks/useToast";
 
 export default function Reports() {
+  const toast = useToast();
   const [report, setReport] = useState(null);
   const [entityFilter, setEntityFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [clearOpen, setClearOpen] = useState(false);
+  const [clearing, setClearing] = useState(false);
+
+  const loadReports = useCallback(async () => {
+    try {
+      const data = await fetchReports();
+      setReport(data);
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
+    let active = true;
     fetchReports()
-      .then((data) => setReport(data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (!active) return;
+        setReport(data);
+        setError("");
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  async function handleClearHistory(range) {
+    setClearing(true);
+    try {
+      const res = await clearAdminActivities(range);
+      toast(res.message || "Activity history cleared.");
+      setClearOpen(false);
+      await loadReports();
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      setClearing(false);
+    }
+  }
 
   const filteredActivities = (report?.activities || []).filter((item) =>
     entityFilter === "all" ? true : item.entity_type === entityFilter,
@@ -73,7 +117,7 @@ export default function Reports() {
           <section className="rounded-md border border-slate-400/80 bg-white p-5">
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="text-lg font-bold text-slate-900">System Activity Log</h2>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {["all", "user", "subject", "exam", "question", "settings"].map((type) => (
                   <button
                     key={type}
@@ -88,6 +132,16 @@ export default function Reports() {
                     {type}
                   </button>
                 ))}
+                {(report?.activities || []).length > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setClearOpen(true)}
+                    className="min-h-8 rounded-lg px-3 py-1 text-xs text-red-600 hover:bg-red-50"
+                  >
+                    Clear History
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -99,6 +153,14 @@ export default function Reports() {
           </section>
         </>
       )}
+
+      <ClearActivityModal
+        open={clearOpen}
+        onClose={() => setClearOpen(false)}
+        onConfirm={handleClearHistory}
+        busy={clearing}
+        title="Clear System Activity Log"
+      />
     </div>
   );
 }

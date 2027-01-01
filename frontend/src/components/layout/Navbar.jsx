@@ -21,7 +21,7 @@ export default function Navbar() {
       <Container className="relative flex h-16 items-center justify-between">
         <Link
           to="/"
-          aria-label="Online Examination System"
+          aria-label="ExamSphere"
           className="flex items-center"
         >
           <GraduationCapLogo className="h-9 w-9 shrink-0" />

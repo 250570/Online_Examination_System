@@ -70,11 +70,21 @@ export async function createExamSystemTables() {
       passed BOOLEAN NOT NULL DEFAULT FALSE,
       notes TEXT DEFAULT '',
       teacher_remarks TEXT DEFAULT '',
+      tab_switches INTEGER NOT NULL DEFAULT 0,
+      camera_warnings INTEGER NOT NULL DEFAULT 0,
+      proctoring_log JSONB NOT NULL DEFAULT '[]'::jsonb,
       status VARCHAR(20) NOT NULL DEFAULT 'in_progress'
         CHECK (status IN ('in_progress', 'submitted')),
       started_at TIMESTAMP NOT NULL DEFAULT NOW(),
       submitted_at TIMESTAMP
     )
+  `);
+
+  await pool.query(`
+    ALTER TABLE exam_attempts
+      ADD COLUMN IF NOT EXISTS tab_switches INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS camera_warnings INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS proctoring_log JSONB NOT NULL DEFAULT '[]'::jsonb
   `);
 }
 
@@ -116,6 +126,35 @@ export async function getActivities({ limit = 50, search = "", entityType = "all
     params,
   );
   return result.rows;
+}
+
+const RANGE_INTERVALS = {
+  "1h": "1 hour",
+  "24h": "24 hours",
+  "7d": "7 days",
+  "4w": "28 days",
+};
+
+export async function clearActivities({ range = "all", entityTypes = null } = {}) {
+  const conditions = [];
+  const params = [];
+
+  if (range !== "all") {
+    const interval = RANGE_INTERVALS[range];
+    if (!interval) {
+      throw new Error("Invalid time range");
+    }
+    conditions.push(`created_at >= NOW() - INTERVAL '${interval}'`);
+  }
+
+  if (Array.isArray(entityTypes) && entityTypes.length > 0) {
+    params.push(entityTypes);
+    conditions.push(`entity_type = ANY($${params.length}::text[])`);
+  }
+
+  const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  const result = await pool.query(`DELETE FROM activity_logs ${whereClause}`, params);
+  return result.rowCount ?? 0;
 }
 
 export async function getDashboardStats() {
@@ -418,7 +457,8 @@ export async function listAttemptsByStudent(studentId, { status } = {}) {
   const result = await pool.query(
     `SELECT a.id, a.exam_id, e.title AS exam_title, s.name AS subject_name, s.code AS subject_code,
             e.duration_minutes, e.passing_marks, a.answers, a.score, a.total_marks, a.passed,
-            a.notes, a.teacher_remarks, a.status, a.started_at, a.submitted_at
+            a.notes, a.teacher_remarks, a.tab_switches, a.camera_warnings, a.proctoring_log,
+            a.status, a.started_at, a.submitted_at
      FROM exam_attempts a
      JOIN exams e ON a.exam_id = e.id
      JOIN subjects s ON e.subject_id = s.id
@@ -433,12 +473,14 @@ export async function listAllAttempts() {
   const result = await pool.query(
     `SELECT a.id, a.exam_id, e.title AS exam_title, s.name AS subject_name, s.code AS subject_code,
             a.student_id, u.name AS student_name, u.email AS student_email, u.avatar_path AS student_avatar,
-            a.score, a.total_marks, a.passed, a.notes, a.teacher_remarks, a.status,
-            a.started_at, a.submitted_at
+            a.score, a.total_marks, a.passed, a.notes, a.teacher_remarks,
+            a.tab_switches, a.camera_warnings, a.proctoring_log,
+            a.status, a.started_at, a.submitted_at
      FROM exam_attempts a
      JOIN exams e ON a.exam_id = e.id
      JOIN subjects s ON e.subject_id = s.id
      JOIN users u ON a.student_id = u.id
+     WHERE u.role = 'student'
      ORDER BY a.submitted_at DESC NULLS LAST, a.id DESC`,
   );
   return result.rows;
@@ -457,12 +499,15 @@ export async function createAttempt({
   totalMarks = 0,
   passed = false,
   notes = "",
+  tabSwitches = 0,
+  cameraWarnings = 0,
+  proctoringLog = [],
   status = "in_progress",
   submittedAt = null,
 }) {
   const result = await pool.query(
-    `INSERT INTO exam_attempts (exam_id, student_id, answers, score, total_marks, passed, notes, status, submitted_at)
-     VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7, $8, $9)
+    `INSERT INTO exam_attempts (exam_id, student_id, answers, score, total_marks, passed, notes, tab_switches, camera_warnings, proctoring_log, status, submitted_at)
+     VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12)
      RETURNING *`,
     [
       examId,
@@ -472,6 +517,9 @@ export async function createAttempt({
       totalMarks,
       passed,
       notes,
+      tabSwitches,
+      cameraWarnings,
+      JSON.stringify(proctoringLog),
       status,
       submittedAt,
     ],
@@ -481,7 +529,18 @@ export async function createAttempt({
 
 export async function updateAttempt(
   id,
-  { answers, score, totalMarks, passed, notes, status, submittedAt },
+  {
+    answers,
+    score,
+    totalMarks,
+    passed,
+    notes,
+    tabSwitches,
+    cameraWarnings,
+    proctoringLog,
+    status,
+    submittedAt,
+  },
 ) {
   const result = await pool.query(
     `UPDATE exam_attempts
@@ -490,9 +549,12 @@ export async function updateAttempt(
          total_marks = COALESCE($3, total_marks),
          passed = COALESCE($4, passed),
          notes = COALESCE($5, notes),
-         status = COALESCE($6, status),
-         submitted_at = COALESCE($7, submitted_at)
-     WHERE id = $8
+         tab_switches = COALESCE($6, tab_switches),
+         camera_warnings = COALESCE($7, camera_warnings),
+         proctoring_log = COALESCE($8::jsonb, proctoring_log),
+         status = COALESCE($9, status),
+         submitted_at = COALESCE($10, submitted_at)
+     WHERE id = $11
      RETURNING *`,
     [
       answers !== undefined ? JSON.stringify(answers) : null,
@@ -500,6 +562,9 @@ export async function updateAttempt(
       totalMarks ?? null,
       passed ?? null,
       notes ?? null,
+      tabSwitches ?? null,
+      cameraWarnings ?? null,
+      proctoringLog !== undefined ? JSON.stringify(proctoringLog) : null,
       status ?? null,
       submittedAt ?? null,
       id,

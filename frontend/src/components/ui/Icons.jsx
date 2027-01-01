@@ -1,24 +1,10 @@
 export function GraduationCapLogo({ className = "h-12 w-12" }) {
   return (
-    <svg
-      viewBox="0 0 64 64"
-      fill="none"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M32 14L6 26L32 38L58 26L32 14Z" fill="#FFFFFF" />
-      <path
-        d="M17 31.5V43C17 47 23.7 50.5 32 50.5C40.3 50.5 47 47 47 43V31.5L32 38.5L17 31.5Z"
-        fill="#E2E8F0"
-      />
-      <path
-        d="M52 28.5V43"
-        stroke="#F59E0B"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-      />
-      <circle cx="52" cy="45" r="3" fill="#FACC15" />
-    </svg>
+    <img
+      src="/logo.jpg"
+      alt="ExamSphere logo"
+      className={`${className} rounded-lg object-cover`}
+    />
   );
 }
 

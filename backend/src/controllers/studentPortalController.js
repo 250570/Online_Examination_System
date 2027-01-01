@@ -60,6 +60,11 @@ export async function createOrSubmitAttempt(req, res) {
   const questions = await listQuestionsByExam(examId);
   const answers = req.body?.answers && typeof req.body.answers === "object" ? req.body.answers : {};
   const notes = typeof req.body?.notes === "string" ? req.body.notes.trim() : "";
+  const tabSwitches = Math.max(0, Number(req.body?.tabSwitches) || 0);
+  const cameraWarnings = Math.max(0, Number(req.body?.cameraWarnings) || 0);
+  const proctoringLog = Array.isArray(req.body?.proctoringLog)
+    ? req.body.proctoringLog.slice(-50)
+    : [];
   const status = req.body?.status === "in_progress" ? "in_progress" : "submitted";
 
   const { score, totalMarks } = gradeAnswers(questions, answers);
@@ -74,6 +79,9 @@ export async function createOrSubmitAttempt(req, res) {
     totalMarks: effectiveTotal,
     passed,
     notes,
+    tabSwitches,
+    cameraWarnings,
+    proctoringLog,
     status,
     submittedAt: status === "submitted" ? new Date() : null,
   });
@@ -101,6 +109,17 @@ export async function updateMyAttempt(req, res) {
 
   const notes = typeof req.body?.notes === "string" ? req.body.notes.trim() : existing.notes;
   const nextStatus = req.body?.status;
+  const tabSwitches =
+    req.body?.tabSwitches !== undefined
+      ? Math.max(0, Number(req.body.tabSwitches) || 0)
+      : undefined;
+  const cameraWarnings =
+    req.body?.cameraWarnings !== undefined
+      ? Math.max(0, Number(req.body.cameraWarnings) || 0)
+      : undefined;
+  const proctoringLog = Array.isArray(req.body?.proctoringLog)
+    ? req.body.proctoringLog.slice(-50)
+    : undefined;
 
   if (existing.status === "in_progress" && nextStatus === "submitted") {
     const exam = await findExamById(existing.exam_id);
@@ -119,6 +138,9 @@ export async function updateMyAttempt(req, res) {
       totalMarks: effectiveTotal,
       passed,
       notes,
+      tabSwitches,
+      cameraWarnings,
+      proctoringLog,
       status: "submitted",
       submittedAt: new Date(),
     });
@@ -131,6 +153,9 @@ export async function updateMyAttempt(req, res) {
         ? req.body.answers
         : undefined,
     notes,
+    tabSwitches,
+    cameraWarnings,
+    proctoringLog,
   });
   res.json({ message: "Attempt updated successfully", attempt: updated });
 }

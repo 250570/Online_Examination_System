@@ -25,7 +25,17 @@ export async function api(path, { method = "GET", body } = {}) {
   }
 
   if (!response.ok) {
-    const error = new Error(data?.message || "Something went wrong");
+    const message = data?.message || "Something went wrong";
+    if (
+      response.status === 401 &&
+      !path.startsWith("/auth/login") &&
+      !path.startsWith("/auth/me")
+    ) {
+      window.dispatchEvent(
+        new CustomEvent("auth:unauthorized", { detail: { message } }),
+      );
+    }
+    const error = new Error(message);
     error.status = response.status;
     throw error;
   }

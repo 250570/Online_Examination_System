@@ -23,6 +23,7 @@ export async function createUsersTable() {
       ADD COLUMN IF NOT EXISTS username VARCHAR(100) UNIQUE,
       ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'active',
       ADD COLUMN IF NOT EXISTS avatar_path TEXT,
+      ADD COLUMN IF NOT EXISTS active_session_id TEXT,
       ADD COLUMN IF NOT EXISTS reset_token_hash TEXT,
       ADD COLUMN IF NOT EXISTS reset_token_expires TIMESTAMP
   `);
@@ -129,6 +130,21 @@ export async function createManagedUser({
     [name, username || null, email, passwordHash, role, status, avatarPath],
   );
   return result.rows[0];
+}
+
+export async function findAuthStateById(id) {
+  const result = await pool.query(
+    "SELECT id, role, status, avatar_path, active_session_id FROM users WHERE id = $1",
+    [id],
+  );
+  return result.rows[0];
+}
+
+export async function setActiveSession(id, sessionId) {
+  await pool.query("UPDATE users SET active_session_id = $1 WHERE id = $2", [
+    sessionId,
+    id,
+  ]);
 }
 
 export async function setAvatar(id, avatarPath) {

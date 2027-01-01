@@ -54,6 +54,12 @@ export function fetchTeacherReports() {
   return api("/teacher/reports");
 }
 
+export function clearTeacherActivities(range) {
+  return api(`/teacher/activities${buildQuery({ range })}`, {
+    method: "DELETE",
+  });
+}
+
 export function fetchTeacherResults() {
   return api("/teacher/results");
 }

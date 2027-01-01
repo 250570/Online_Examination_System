@@ -1,10 +1,23 @@
 import { useEffect, useState } from "react";
 import { AuthContext } from "./AuthContext";
 import { getCurrentUser, loginUser, logoutUser } from "../api/auth";
+import { useToast } from "../hooks/useToast";
 
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const toast = useToast();
+
+  useEffect(() => {
+    function handleUnauthorized(e) {
+      setUser(null);
+      if (e.detail?.message) {
+        toast(e.detail.message, "error");
+      }
+    }
+    window.addEventListener("auth:unauthorized", handleUnauthorized);
+    return () => window.removeEventListener("auth:unauthorized", handleUnauthorized);
+  }, [toast]);
 
   useEffect(() => {
     let active = true;

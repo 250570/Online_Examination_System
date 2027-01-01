@@ -13,6 +13,7 @@ import {
   updateExamQuestion,
   deleteExamQuestion,
   getReports,
+  clearTeacherActivities,
   getTeacherResults,
   updateTeacherResultRemarks,
   deleteTeacherResult,
@@ -39,5 +40,6 @@ router.put("/results/:id", updateTeacherResultRemarks);
 router.delete("/results/:id", deleteTeacherResult);
 
 router.get("/reports", getReports);
+router.delete("/activities", clearTeacherActivities);
 
 export default router;

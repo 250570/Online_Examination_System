@@ -1,20 +1,68 @@
-import { useEffect, useState } from "react";
-import { fetchTeacherReports } from "../../api/teacher";
+import { useCallback, useEffect, useState } from "react";
+import { clearTeacherActivities, fetchTeacherReports } from "../../api/teacher";
 import Alert from "../../components/ui/Alert";
 import Badge from "../../components/ui/Badge";
+import Button from "../../components/ui/Button";
+import ClearActivityModal from "../../components/ui/ClearActivityModal";
 import DataTable from "../../components/ui/DataTable";
+import { useToast } from "../../hooks/useToast";
 
 export default function TeacherReports() {
+  const toast = useToast();
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [clearOpen, setClearOpen] = useState(false);
+  const [clearing, setClearing] = useState(false);
+
+  const loadReports = useCallback(async () => {
+    try {
+      const data = await fetchTeacherReports();
+      setReport(data);
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
+    let active = true;
     fetchTeacherReports()
-      .then((data) => setReport(data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (!active) return;
+        setReport(data);
+        setError("");
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  async function handleClearHistory(range) {
+    setClearing(true);
+    try {
+      const res = await clearTeacherActivities(range);
+      toast(res.message || "Exam activity history cleared.");
+      setClearOpen(false);
+      await loadReports();
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      setClearing(false);
+    }
+  }
+
+  const examActivities = (report?.activities || []).filter((a) =>
+    ["exam", "question", "subject"].includes(a.entity_type),
+  );
 
   const subjectColumns = [
     { key: "code", label: "Code" },
@@ -65,17 +113,35 @@ export default function TeacherReports() {
           </section>
 
           <section className="rounded-md border border-slate-400/80 bg-white p-5">
-            <h2 className="mb-4 text-lg font-bold text-slate-900">Recent Exam Activity</h2>
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="text-lg font-bold text-slate-900">Recent Exam Activity</h2>
+              {examActivities.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setClearOpen(true)}
+                  className="min-h-8 rounded-lg px-3 py-1 text-xs text-red-600 hover:bg-red-50"
+                >
+                  Clear History
+                </Button>
+              )}
+            </div>
             <DataTable
               columns={activityColumns}
-              rows={(report?.activities || []).filter((a) =>
-                ["exam", "question", "subject"].includes(a.entity_type),
-              )}
+              rows={examActivities}
               emptyMessage="No exam or question activity recorded yet."
             />
           </section>
         </>
       )}
+
+      <ClearActivityModal
+        open={clearOpen}
+        onClose={() => setClearOpen(false)}
+        onConfirm={handleClearHistory}
+        busy={clearing}
+        title="Clear Exam Activity History"
+      />
     </div>
   );
 }

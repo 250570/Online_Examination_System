@@ -133,6 +133,22 @@ export default function TeacherResults() {
       render: (row) => row.teacher_remarks || "—",
     },
     {
+      key: "proctoring",
+      label: "Proctoring",
+      render: (row) => {
+        const tabs = row.tab_switches ?? 0;
+        const cams = row.camera_warnings ?? 0;
+        if (tabs === 0 && cams === 0) {
+          return <Badge tone="published">Clean</Badge>;
+        }
+        return (
+          <Badge tone="draft">
+            Tabs: {tabs} · Cam: {cams}
+          </Badge>
+        );
+      },
+    },
+    {
       key: "actions",
       label: "Actions",
       render: (row) => (

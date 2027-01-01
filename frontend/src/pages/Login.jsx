@@ -61,9 +61,7 @@ export default function Login() {
         <Link to="/" className="flex flex-col items-center transition-opacity hover:opacity-90">
           <GraduationCapLogo className="h-16 w-16 sm:h-20 sm:w-20" />
           <h1 className="mt-5 text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
-            Online Examination
-            <br />
-            System
+            ExamSphere
           </h1>
         </Link>
         <p className="mt-5 max-w-xs text-sm leading-relaxed text-slate-200 sm:text-base">
@@ -149,7 +147,7 @@ export default function Login() {
         subtitle="Account provisioning policy"
       >
         <p className="text-sm leading-relaxed text-slate-600">
-          Public registration is disabled for the Online Examination System. All
+          Public registration is disabled for ExamSphere. All
           Teacher and Student accounts are created and managed exclusively by an
           authorized Administrator.
         </p>

@@ -13,7 +13,7 @@ export default function Hero() {
       <Container className="flex flex-col items-center py-16 text-center sm:py-24">
         <GraduationCapLogo className="h-16 w-16 sm:h-20 sm:w-20" />
         <h1 className="mt-5 max-w-3xl text-3xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
-          Online Examination System
+          ExamSphere
         </h1>
         <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-200 sm:text-lg">
           Manage Exams . Track Performance . Build Better Future

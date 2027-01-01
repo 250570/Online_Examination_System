@@ -39,6 +39,7 @@ import {
   updateQuestion,
   deleteQuestion,
   getReportsData,
+  clearActivities,
   listAllAttempts,
   findAttemptById,
   updateAttemptRemarks,
@@ -576,6 +577,41 @@ export async function getReports(req, res) {
     getActivities({ limit: 50 }),
   ]);
   res.json({ ...reports, activities });
+}
+
+const ALLOWED_CLEAR_RANGES = new Set(["1h", "24h", "7d", "4w", "all"]);
+
+export async function clearAdminActivities(req, res) {
+  const range = String(req.query.range || req.body?.range || "all");
+  if (!ALLOWED_CLEAR_RANGES.has(range)) {
+    throw new AppError("Invalid time range", 400);
+  }
+  const deletedCount = await clearActivities({ range });
+  res.json({
+    message:
+      deletedCount > 0
+        ? `Cleared ${deletedCount} activity log(s)`
+        : "No activity logs found in that time range",
+    deletedCount,
+  });
+}
+
+export async function clearTeacherActivities(req, res) {
+  const range = String(req.query.range || req.body?.range || "all");
+  if (!ALLOWED_CLEAR_RANGES.has(range)) {
+    throw new AppError("Invalid time range", 400);
+  }
+  const deletedCount = await clearActivities({
+    range,
+    entityTypes: ["exam", "question", "subject"],
+  });
+  res.json({
+    message:
+      deletedCount > 0
+        ? `Cleared ${deletedCount} exam activity log(s)`
+        : "No exam activity logs found in that time range",
+    deletedCount,
+  });
 }
 
 export async function getTeacherResults(req, res) {

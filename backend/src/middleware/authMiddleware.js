@@ -1,7 +1,7 @@
 
 import { COOKIE_NAME, verifyToken } from "../utils/token.js";
 import { AppError } from "../utils/AppError.js";
-import { findById } from "../models/userModel.js";
+import { findAuthStateById } from "../models/userModel.js";
 
 // Authentication middleware
 export async function authenticate(req, res, next) {
@@ -15,18 +15,25 @@ export async function authenticate(req, res, next) {
 
   try {
     decoded = verifyToken(token);
-  } catch (error) {
+  } catch {
     throw new AppError("Invalid or expired token", 401);
   }
 
-  if (!decoded?.id) {
+  if (!decoded?.id || !decoded?.sessionId) {
     throw new AppError("Invalid token", 401);
   }
 
-  const user = await findById(decoded.id);
+  const user = await findAuthStateById(decoded.id);
 
   if (!user || user.status !== "active") {
     throw new AppError("Account is inactive or not found", 401);
+  }
+
+  if (!user.active_session_id || user.active_session_id !== decoded.sessionId) {
+    throw new AppError(
+      "Logged out because your account was signed in on another device",
+      401,
+    );
   }
 
   req.user = {

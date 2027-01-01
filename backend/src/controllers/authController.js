@@ -1,9 +1,10 @@
-import { randomBytes, createHash } from "crypto";
+import { randomBytes, createHash, randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 import { AppError } from "../utils/AppError.js";
 import { validateLogin, validateProfileUpdate } from "../utils/validator.js";
 import {
   signToken,
+  verifyToken,
   COOKIE_NAME,
   cookieOptions,
   clearCookieOptions,
@@ -17,6 +18,7 @@ import {
   updatePassword,
   updateManagedUser,
   deleteManagedUser,
+  setActiveSession,
   saveResetToken,
   findUserByResetToken,
 } from "../models/userModel.js";
@@ -52,7 +54,9 @@ export async function login(req, res) {
     throw new AppError("Access denied. Please use the correct login page.", 403);
   }
 
-  const token = signToken(user.id);
+  const sessionId = randomUUID();
+  await setActiveSession(user.id, sessionId);
+  const token = signToken(user.id, sessionId);
   res.cookie(COOKIE_NAME, token, cookieOptions);
   res.json({
     message: "Logged in successfully",
@@ -200,6 +204,17 @@ export async function deleteOwnAdminAccount(req, res) {
 }
 
 export async function logout(req, res) {
+  const token = req.cookies?.[COOKIE_NAME];
+  if (token) {
+    try {
+      const decoded = verifyToken(token);
+      if (decoded?.id) {
+        await setActiveSession(decoded.id, null);
+      }
+    } catch {
+      // Ignore invalid or expired token on logout
+    }
+  }
   res.clearCookie(COOKIE_NAME, clearCookieOptions);
 
   res.json({

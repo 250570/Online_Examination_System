@@ -5,7 +5,7 @@ import Button from "../components/ui/Button";
 const sections = [
   {
     title: "1. Account Access & Provisioning",
-    body: "The Online Examination System operates under an Admin-first governance model. Public self-registration is disabled; Teacher and Student accounts are provisioned and managed exclusively by authorized System Administrators. Users must keep their login credentials confidential and must not share accounts.",
+    body: "ExamSphere operates under an Admin-first governance model. Public self-registration is disabled; Teacher and Student accounts are provisioned and managed exclusively by authorized System Administrators. Users must keep their login credentials confidential and must not share accounts.",
   },
   {
     title: "2. Examination Integrity & Conduct",
@@ -32,7 +32,7 @@ export default function Terms() {
         <div className="rounded-md border border-slate-300 bg-white p-6 sm:p-8">
           <div className="border-b border-slate-200 pb-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-brand-500">
-              Online Examination System
+              ExamSphere
             </p>
             <h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">
               Terms &amp; Conditions

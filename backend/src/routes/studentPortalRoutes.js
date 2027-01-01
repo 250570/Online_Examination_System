@@ -11,7 +11,7 @@ import {
 
 const router = Router();
 
-router.use(authenticate, authorizeRoles("student", "admin"));
+router.use(authenticate, authorizeRoles("student"));
 
 router.get("/exams", getPublishedExams);
 router.get("/exams/:examId/take", getExamForTaking);

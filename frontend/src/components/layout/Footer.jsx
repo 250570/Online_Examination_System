@@ -9,7 +9,7 @@ export default function Footer() {
       <Container className="flex flex-col items-center justify-between gap-4 text-center text-sm text-slate-600 sm:flex-row sm:text-left">
         <div>
           <p className="font-semibold text-slate-900">
-            Online Examination System
+            ExamSphere
           </p>
           <p className="text-xs text-slate-500">
             Manage Exams . Track Performance . Build Better Future

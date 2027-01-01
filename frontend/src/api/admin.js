@@ -19,6 +19,12 @@ export function fetchActivities(params) {
   return api(`/admin/activities${buildQuery(params)}`);
 }
 
+export function clearAdminActivities(range) {
+  return api(`/admin/activities${buildQuery({ range })}`, {
+    method: "DELETE",
+  });
+}
+
 export function fetchReports() {
   return api("/admin/reports");
 }

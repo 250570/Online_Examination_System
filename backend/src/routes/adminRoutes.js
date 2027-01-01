@@ -5,6 +5,7 @@ import { uploadAvatar, uploadPdf } from "../middleware/upload.js";
 import {
   getDashboard,
   getActivityFeed,
+  clearAdminActivities,
   getUsers,
   createUserAccount,
   updateUserAccount,
@@ -31,6 +32,7 @@ router.use(authenticate, authorizeRoles("admin"));
 
 router.get("/dashboard", getDashboard);
 router.get("/activities", getActivityFeed);
+router.delete("/activities", clearAdminActivities);
 router.get("/reports", getReports);
 
 router.get("/users", getUsers);
